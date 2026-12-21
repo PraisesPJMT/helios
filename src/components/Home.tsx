@@ -1,41 +1,61 @@
-import { useEffect, useState } from 'react';
-import { applyAppearance, arcProgress, isWithin, loadAppearance, minutes } from '@/lib/appearance';
-import { useNow } from '@/lib/use-now';
+import { Link } from '@tanstack/react-router';
+import { Settings } from 'lucide-react';
+import { appearanceStore, dayArc, placeStore } from '@/lib/appearance';
+import { clockStore } from '@/lib/clock';
+import { formatMinutes } from '@/lib/time';
+import { AnalogClock } from './clock/AnalogClock';
+import { DateLine, DigitalClock, formatDate } from './clock/DigitalClock';
+import { useClockTime } from './clock/useClockTime';
 import { DayArc } from './DayArc';
-
-const time = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-const date = new Intl.DateTimeFormat(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+import { Fit } from './ui/Fit';
 
 export function Home() {
-  const now = useNow();
-  const [appearance] = useState(loadAppearance);
+  const clock = clockStore.use();
+  const now = useClockTime(clock);
+  const appearance = appearanceStore.use();
+  const { place } = placeStore.use();
+  const arc = dayArc(appearance, now, place);
+  const { sunUp } = arc;
 
-  useEffect(() => {
-    applyAppearance(appearance, now);
-    const media = matchMedia('(prefers-color-scheme: dark)');
-    const onChange = () => applyAppearance(appearance);
-    media.addEventListener('change', onChange);
-    return () => media.removeEventListener('change', onChange);
-  }, [appearance, now]);
-
-  const { dayStart, nightStart } = appearance;
-  const sunUp = isWithin(now.getHours() * 60 + now.getMinutes(), minutes(dayStart), minutes(nightStart));
+  // Only real sun times are called sunrise and sunset.
+  const sun = appearance.schedule === 'sun' && place;
+  const label = (time: number, rises: boolean) =>
+    formatMinutes(time, clock.hour24) + (sun ? (rises ? ' sunrise' : ' sunset') : '');
 
   return (
     <main className="grid min-h-dvh place-items-center p-lg">
-      <div className="relative w-full max-w-[1000px]">
-        <DayArc
-          progress={arcProgress(appearance, now)}
-          start={sunUp ? dayStart : nightStart}
-          end={sunUp ? nightStart : dayStart}
-        />
-        <div className="absolute inset-x-0 bottom-[16%] text-center">
-          <h1 className="font-display text-[clamp(56px,14.8vw,148px)] leading-none font-light tracking-[-0.04em] tabular-nums">
-            <time dateTime={now.toISOString()}>{time.format(now)}</time>
-          </h1>
-          <p className="font-display text-secondary mt-sm text-xl">{date.format(now)}</p>
-        </div>
+      <h1 className="sr-only">
+        <time dateTime={now.toISOString()}>
+          {formatMinutes(now.getHours() * 60 + now.getMinutes(), clock.hour24)}, {formatDate(now)}
+        </time>
+      </h1>
+      <div className="relative aspect-[1000/370] w-full max-w-[1000px]">
+        {clock.dayArc && (
+          <DayArc progress={arc.progress} start={label(arc.from, sunUp)} end={label(arc.to, !sunUp)} />
+        )}
+        <Fit align="bottom" className="!absolute inset-x-[20%] top-[18%] bottom-[16%]">
+          {clock.kind === 'digital' ? (
+            <div className={clock.digital === 'classic' ? 'pb-3.5' : ''}>
+              <DigitalClock face={clock.digital} now={now} settings={clock} />
+            </div>
+          ) : (
+            <div className="flex flex-col items-center gap-[15px] pb-2">
+              <AnalogClock face={clock.analog} now={now} settings={clock} className="size-[185px]" />
+              {clock.date && <DateLine now={now} />}
+            </div>
+          )}
+        </Fit>
       </div>
+      <nav aria-label="Tools" className="bg-surface border-subtle rounded-card fixed right-8 bottom-6 border p-[5px]">
+        <Link
+          to="/settings/appearance"
+          aria-label="Settings"
+          title="Settings"
+          className="rounded-tile text-secondary hover:text-primary grid size-11 place-items-center"
+        >
+          <Settings size={20} />
+        </Link>
+      </nav>
     </main>
   );
 }

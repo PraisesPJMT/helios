@@ -1,13 +1,17 @@
+import { RouterProvider } from '@tanstack/react-router';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Home } from '@/components/Home';
-import { applyAppearance, loadAppearance } from '@/lib/appearance';
+import { activeTheme, appearanceStore, applyAppearance, placeStore } from '@/lib/appearance';
+import { router } from '@/router';
 import '@/styles/app.css';
 
-applyAppearance(loadAppearance());
+// Before React starts, so the first paint already has the right theme.
+const appearance = appearanceStore.get();
+const systemDark = matchMedia('(prefers-color-scheme: dark)').matches;
+applyAppearance(appearance, activeTheme(appearance, new Date(), systemDark, placeStore.get().place));
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <Home />
+    <RouterProvider router={router} />
   </StrictMode>,
 );

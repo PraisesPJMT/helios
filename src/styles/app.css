@@ -40,6 +40,10 @@
   --spacing-control: var(--d-size-control);
 }
 
+@keyframes turn {
+  to { transform: rotate(360deg); }
+}
+
 @layer base {
   html {
     /* No colour transition here: it would play on every new tab and look like a flash. */
