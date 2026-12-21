@@ -1,0 +1,302 @@
+/* Design tokens. Source of truth: the Helios Figma file, Design System page.
+   Set on <html>: data-theme, data-accent, data-roundness, data-density. */
+
+[data-theme='daylight'] {
+  color-scheme: light;
+  --bg-canvas: #f3f5f8;
+  --bg-surface: #ffffff;
+  --bg-raised: #ffffff;
+  --bg-inset: #e9edf2;
+  --text-primary: #131a24;
+  --text-secondary: #4c5868;
+  --text-tertiary: #5f6b7b;
+  --border-subtle: #dde3ea;
+  --border-strong: #b9c3cf;
+  --status-danger: #b42318;
+  --status-success: #157347;
+  --status-warning: #8a5200;
+  --status-info: #1d5fbf;
+  --accent-default: var(--accent-on-light);
+  --accent-soft: var(--accent-soft-light);
+  --accent-contrast: #ffffff;
+}
+
+[data-theme='dawn'] {
+  color-scheme: light;
+  --bg-canvas: #f9f1f0;
+  --bg-surface: #fffbfa;
+  --bg-raised: #ffffff;
+  --bg-inset: #f0e3e1;
+  --text-primary: #2b1a1f;
+  --text-secondary: #6a4f56;
+  --text-tertiary: #7a5f67;
+  --border-subtle: #ead9d7;
+  --border-strong: #cdb3b1;
+  --status-danger: #b42318;
+  --status-success: #157347;
+  --status-warning: #8a5200;
+  --status-info: #1d5fbf;
+  --accent-default: var(--accent-on-light);
+  --accent-soft: var(--accent-soft-light);
+  --accent-contrast: #ffffff;
+}
+
+[data-theme='meadow'] {
+  color-scheme: light;
+  --bg-canvas: #eff4ee;
+  --bg-surface: #fbfdfa;
+  --bg-raised: #ffffff;
+  --bg-inset: #e1eadf;
+  --text-primary: #15211a;
+  --text-secondary: #47594d;
+  --text-tertiary: #55685b;
+  --border-subtle: #d5e0d3;
+  --border-strong: #aec0ad;
+  --status-danger: #b42318;
+  --status-success: #157347;
+  --status-warning: #8a5200;
+  --status-info: #1d5fbf;
+  --accent-default: var(--accent-on-light);
+  --accent-soft: var(--accent-soft-light);
+  --accent-contrast: #ffffff;
+}
+
+[data-theme='paper'] {
+  color-scheme: light;
+  --bg-canvas: #ffffff;
+  --bg-surface: #ffffff;
+  --bg-raised: #ffffff;
+  --bg-inset: #f2f2f2;
+  --text-primary: #0a0a0a;
+  --text-secondary: #404040;
+  --text-tertiary: #666666;
+  --border-subtle: #d4d4d4;
+  --border-strong: #8c8c8c;
+  --status-danger: #b42318;
+  --status-success: #157347;
+  --status-warning: #8a5200;
+  --status-info: #1d5fbf;
+  --accent-default: var(--accent-on-light);
+  --accent-soft: var(--accent-soft-light);
+  --accent-contrast: #ffffff;
+}
+
+[data-theme='graphite'] {
+  color-scheme: dark;
+  --bg-canvas: #2b2c2f;
+  --bg-surface: #36373b;
+  --bg-raised: #404146;
+  --bg-inset: #232427;
+  --text-primary: #f3f3f4;
+  --text-secondary: #bdbec4;
+  --text-tertiary: #b0b1b9;
+  --border-subtle: #47484e;
+  --border-strong: #66676f;
+  --status-danger: #ff9a93;
+  --status-success: #4cc38a;
+  --status-warning: #f5b83d;
+  --status-info: #6cb2ff;
+  --accent-default: var(--accent-on-dark);
+  --accent-soft: var(--accent-soft-dark);
+  --accent-contrast: #14110a;
+}
+
+[data-theme='dusk'] {
+  color-scheme: dark;
+  --bg-canvas: #1c1b33;
+  --bg-surface: #262542;
+  --bg-raised: #302f52;
+  --bg-inset: #151428;
+  --text-primary: #f1effb;
+  --text-secondary: #b9b5d6;
+  --text-tertiary: #9a96be;
+  --border-subtle: #383660;
+  --border-strong: #57548a;
+  --status-danger: #ff8a82;
+  --status-success: #4cc38a;
+  --status-warning: #f5b83d;
+  --status-info: #6cb2ff;
+  --accent-default: var(--accent-on-dark);
+  --accent-soft: var(--accent-soft-dark);
+  --accent-contrast: #14110a;
+}
+
+[data-theme='midnight'] {
+  color-scheme: dark;
+  --bg-canvas: #0b1220;
+  --bg-surface: #121c2e;
+  --bg-raised: #1a273d;
+  --bg-inset: #070c16;
+  --text-primary: #eaf0fa;
+  --text-secondary: #a6b4c9;
+  --text-tertiary: #8595ae;
+  --border-subtle: #22314a;
+  --border-strong: #3a4e70;
+  --status-danger: #ff8a82;
+  --status-success: #4cc38a;
+  --status-warning: #f5b83d;
+  --status-info: #6cb2ff;
+  --accent-default: var(--accent-on-dark);
+  --accent-soft: var(--accent-soft-dark);
+  --accent-contrast: #14110a;
+}
+
+[data-theme='eclipse'] {
+  color-scheme: dark;
+  --bg-canvas: #000000;
+  --bg-surface: #0e0e0f;
+  --bg-raised: #19191b;
+  --bg-inset: #060606;
+  --text-primary: #f5f5f5;
+  --text-secondary: #a8a8ad;
+  --text-tertiary: #8a8a90;
+  --border-subtle: #262629;
+  --border-strong: #47474c;
+  --status-danger: #ff8a82;
+  --status-success: #4cc38a;
+  --status-warning: #f5b83d;
+  --status-info: #6cb2ff;
+  --accent-default: var(--accent-on-dark);
+  --accent-soft: var(--accent-soft-dark);
+  --accent-contrast: #14110a;
+}
+
+[data-theme='stone'] {
+  color-scheme: light;
+  --bg-canvas: #f1f1f2;
+  --bg-surface: #fbfbfc;
+  --bg-raised: #ffffff;
+  --bg-inset: #e4e4e7;
+  --text-primary: #1d1d20;
+  --text-secondary: #4b4c52;
+  --text-tertiary: #62636b;
+  --border-subtle: #d9d9dd;
+  --border-strong: #aeafb6;
+  --status-danger: #b42318;
+  --status-success: #157347;
+  --status-warning: #8a5200;
+  --status-info: #1d5fbf;
+  --accent-default: var(--accent-on-light);
+  --accent-soft: var(--accent-soft-light);
+  --accent-contrast: #ffffff;
+}
+
+[data-theme='forest'] {
+  color-scheme: dark;
+  --bg-canvas: #101a15;
+  --bg-surface: #18251e;
+  --bg-raised: #213229;
+  --bg-inset: #0a110d;
+  --text-primary: #edf5ef;
+  --text-secondary: #aec2b5;
+  --text-tertiary: #8aa394;
+  --border-subtle: #283c31;
+  --border-strong: #456152;
+  --status-danger: #ff8a82;
+  --status-success: #4cc38a;
+  --status-warning: #f5b83d;
+  --status-info: #6cb2ff;
+  --accent-default: var(--accent-on-dark);
+  --accent-soft: var(--accent-soft-dark);
+  --accent-contrast: #14110a;
+}
+
+[data-accent='sun'] {
+  --accent-on-light: #c2410c;
+  --accent-on-dark: #ffb224;
+  --accent-soft-light: #c2410c1f;
+  --accent-soft-dark: #ffb22429;
+}
+
+[data-accent='indigo'] {
+  --accent-on-light: #4f46e5;
+  --accent-on-dark: #9fa1ff;
+  --accent-soft-light: #4f46e51f;
+  --accent-soft-dark: #8b8dff29;
+}
+
+[data-accent='rose'] {
+  --accent-on-light: #be123c;
+  --accent-on-dark: #ff7a95;
+  --accent-soft-light: #be123c1f;
+  --accent-soft-dark: #ff7a9529;
+}
+
+[data-accent='sky'] {
+  --accent-on-light: #0369a1;
+  --accent-on-dark: #5cc4f5;
+  --accent-soft-light: #0369a11f;
+  --accent-soft-dark: #5cc4f529;
+}
+
+[data-accent='mint'] {
+  --accent-on-light: #047857;
+  --accent-on-dark: #4adba2;
+  --accent-soft-light: #0478571f;
+  --accent-soft-dark: #4adba229;
+}
+
+[data-accent='mono'] {
+  --accent-on-light: #18181b;
+  --accent-on-dark: #f4f4f5;
+  --accent-soft-light: #18181b1f;
+  --accent-soft-dark: #f4f4f529;
+}
+
+[data-roundness='round'] {
+  --round-chip: 8px;
+  --round-control: 12px;
+  --round-tile: 14px;
+  --round-card: 22px;
+}
+
+[data-roundness='sharp'] {
+  --round-chip: 2px;
+  --round-control: 2px;
+  --round-tile: 2px;
+  --round-card: 3px;
+}
+
+[data-roundness='soft'] {
+  --round-chip: 5px;
+  --round-control: 7px;
+  --round-tile: 8px;
+  --round-card: 12px;
+}
+
+[data-roundness='pill'] {
+  --round-chip: 999px;
+  --round-control: 999px;
+  --round-tile: 999px;
+  --round-card: 34px;
+}
+
+[data-density='cozy'] {
+  --d-space-xs: 6px;
+  --d-space-sm: 10px;
+  --d-space-md: 16px;
+  --d-space-lg: 24px;
+  --d-space-card: 20px;
+  --d-space-row: 9px;
+  --d-size-control: 42px;
+}
+
+[data-density='compact'] {
+  --d-space-xs: 4px;
+  --d-space-sm: 6px;
+  --d-space-md: 10px;
+  --d-space-lg: 16px;
+  --d-space-card: 13px;
+  --d-space-row: 5px;
+  --d-size-control: 34px;
+}
+
+[data-density='spacious'] {
+  --d-space-xs: 8px;
+  --d-space-sm: 14px;
+  --d-space-md: 22px;
+  --d-space-lg: 34px;
+  --d-space-card: 28px;
+  --d-space-row: 13px;
+  --d-size-control: 50px;
+}

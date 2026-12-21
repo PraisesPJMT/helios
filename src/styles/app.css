@@ -1,0 +1,55 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/funnel-display';
+@import '@fontsource-variable/funnel-sans';
+@import '@fontsource-variable/jetbrains-mono';
+@import './tokens.css';
+
+@theme inline {
+  --font-display: 'Funnel Display Variable', system-ui, sans-serif;
+  --font-sans: 'Funnel Sans Variable', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-raised: var(--bg-raised);
+  --color-inset: var(--bg-inset);
+  --color-primary: var(--text-primary);
+  --color-secondary: var(--text-secondary);
+  --color-tertiary: var(--text-tertiary);
+  --color-subtle: var(--border-subtle);
+  --color-strong: var(--border-strong);
+  --color-accent: var(--accent-default);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-contrast: var(--accent-contrast);
+  --color-success: var(--status-success);
+  --color-warning: var(--status-warning);
+  --color-danger: var(--status-danger);
+  --color-info: var(--status-info);
+
+  --radius-chip: var(--round-chip);
+  --radius-control: var(--round-control);
+  --radius-tile: var(--round-tile);
+  --radius-card: var(--round-card);
+
+  --spacing-xs: var(--d-space-xs);
+  --spacing-sm: var(--d-space-sm);
+  --spacing-md: var(--d-space-md);
+  --spacing-lg: var(--d-space-lg);
+  --spacing-card: var(--d-space-card);
+  --spacing-row: var(--d-space-row);
+  --spacing-control: var(--d-size-control);
+}
+
+@layer base {
+  html {
+    /* No colour transition here: it would play on every new tab and look like a flash. */
+    @apply bg-canvas text-primary font-sans antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent-default);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+  }
+}

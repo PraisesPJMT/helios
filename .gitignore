@@ -1,0 +1,13 @@
+node_modules
+.output
+.wxt
+stats.html
+stats-*.json
+web-ext.config.ts
+*.log
+.env
+.env.*
+.DS_Store
+.claude/settings.local.json
+.vscode/*
+!.vscode/extensions.json
