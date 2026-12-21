@@ -4,6 +4,7 @@ import { clockStore } from '@/lib/clock';
 import { add } from '@/lib/list';
 import { newId } from '@/lib/lists';
 import { toUrl } from '@/lib/links';
+import { byTitle, noteList } from '@/lib/notes';
 import {
   blankTask, PRIORITIES, type Priority, projectName, readTaskText, removeTask, type Repeat, type Task, taskList, understoodText, UNITS,
 } from '@/lib/tasks';
@@ -40,10 +41,14 @@ export function TaskDialog({ task, projects, project: current, onAdded, onClose 
   const [choice, setChoice] = useState<Choice | undefined>(task && choiceOf(task.repeat));
   const [every, setEvery] = useState(String(task?.repeat?.every ?? 2));
   const [unit, setUnit] = useState<Repeat['unit']>(task?.repeat?.unit ?? 'day');
-  const [link, setLink] = useState(task?.link ?? '');
+  const { items: notes = [] } = noteList.use();
+  // The one field takes an address or the title of a note. Undefined until changed.
+  const [typedLink, setLink] = useState<string>();
+  const link = typedLink ?? task?.link ?? notes.find((n) => n.id === task?.note)?.title ?? '';
   const [errors, setErrors] = useState<{ title?: string; date?: string; every?: string; link?: string }>({});
   const listId = useId();
   const noteId = useId();
+  const notesId = useId();
 
   const now = new Date();
   const read = task ? { title: text.trim() } : readTaskText(text, now, projects);
@@ -62,13 +67,14 @@ export function TaskDialog({ task, projects, project: current, onAdded, onClose 
   };
 
   const save = () => {
-    const url = link.trim() ? toUrl(link) : undefined;
+    const note = byTitle(notes, link);
+    const url = link.trim() && !note ? toUrl(link) : undefined;
     const count = Number(every);
     const problems = {
       title: read.title ? undefined : 'Say what it is first.',
       date: !day && (picked !== 'never' || time) ? 'Pick a day, so there is something to count from.' : undefined,
       every: picked === 'custom' && !typedCustom && !(Number.isInteger(count) && count > 0 && count < 1000) ? 'Use a whole number, 1 or more.' : undefined,
-      link: url === null ? 'That is not a web address. Copy it from the address bar.' : undefined,
+      link: url === null ? 'That is not a web address or the title of a note.' : undefined,
     };
     setErrors(problems);
     if (Object.values(problems).some(Boolean)) return false;
@@ -87,6 +93,8 @@ export function TaskDialog({ task, projects, project: current, onAdded, onClose 
       priority,
       repeat: repeat(),
       link: url ?? undefined,
+      // A task can come from a note and still have an address of its own.
+      note: note?.id ?? (link.trim() || typedLink === undefined ? task?.note : undefined),
       saved: Date.now(),
     };
     // Only what this dialog shows, so steps and details changed in another tab stay.
@@ -189,13 +197,16 @@ export function TaskDialog({ task, projects, project: current, onAdded, onClose 
         )}
       </Choices>
       <Field
-        label="Link a pull request or page"
-        help="Paste its web address"
+        label="Link a pull request or note"
+        help="Paste a web address, or type the title of a note"
+        list={notesId}
         error={errors.link}
-        inputMode="url"
         value={link}
         onChange={setLink}
       />
+      <datalist id={notesId}>
+        {notes.map((n) => <option key={n.id} value={n.title} />)}
+      </datalist>
     </Dialog>
   );
 }

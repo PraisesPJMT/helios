@@ -1,5 +1,5 @@
-import { createHashHistory, createRootRoute, createRoute, createRouter, Outlet, redirect } from '@tanstack/react-router';
-import { useLayoutEffect } from 'react';
+import { createHashHistory, createRootRoute, createRoute, createRouter, lazyRouteComponent, Outlet, redirect } from '@tanstack/react-router';
+import { useEffect, useLayoutEffect } from 'react';
 import { CalendarPage } from './components/calendar/CalendarPage';
 import { Home } from './components/Home';
 import { AiLinksPage } from './components/settings/AiLinksPage';
@@ -10,12 +10,14 @@ import { ClockPage } from './components/settings/ClockPage';
 import { QuotesPage } from './components/settings/QuotesPage';
 import { SearchEnginesPage } from './components/settings/SearchEnginesPage';
 import { SettingsShell } from './components/settings/SettingsShell';
+import { StoragePage } from './components/settings/StoragePage';
 import { TimerSettingsPage } from './components/settings/TimerSettingsPage';
 import { TasksPage } from './components/tasks/TasksPage';
 import { RingingOverlay } from './components/timer/RingingCards';
 import { TimerPage } from './components/timer/TimerPage';
 import { Toaster } from './components/ui/Toaster';
 import { appearanceStore, applyAppearance } from './lib/appearance';
+import { watchFolder } from './lib/folder';
 import { useReminders } from './lib/use-reminders';
 import { useTheme } from './lib/use-theme';
 
@@ -24,6 +26,7 @@ function Root() {
   const theme = useTheme();
   useLayoutEffect(() => applyAppearance(appearance, theme), [appearance, theme]);
   useReminders();
+  useEffect(watchFolder, []);
   return (
     <>
       <Outlet />
@@ -42,7 +45,14 @@ const calendar = createRoute({
   // The day to show beside the month, as in "2026-12-22".
   validateSearch: ({ day }): { day?: string } => (typeof day === 'string' && /^\d{4}-\d\d-\d\d$/.test(day) ? { day } : {}),
 });
-const tasks = createRoute({ getParentRoute: () => root, path: '/tasks', component: TasksPage });
+const notes = createRoute({
+  getParentRoute: () => root,
+  path: '/notes',
+  // The editor is large, and most new tabs never need it.
+  component: lazyRouteComponent(() => import('./components/notes/NotesPage'), 'NotesPage'),
+  validateSearch: ({ note }): { note?: string } => (typeof note === 'string' ? { note } : {}),
+});
+const tasks = createRoute({ getParentRoute: () => root, path: '/tasks', component: TasksPage, validateSearch: ({ task }): { task?: string } => (typeof task === 'string' ? { task } : {}) });
 const timer = createRoute({ getParentRoute: () => root, path: '/timer', component: TimerPage });
 const settings = createRoute({ getParentRoute: () => root, path: '/settings', component: SettingsShell });
 const settingsIndex = createRoute({
@@ -59,15 +69,17 @@ const ai = createRoute({ getParentRoute: () => settings, path: '/ai-links', comp
 const bookmarks = createRoute({ getParentRoute: () => settings, path: '/bookmarks', component: BookmarksPage });
 const quotes = createRoute({ getParentRoute: () => settings, path: '/quotes', component: QuotesPage });
 const calendarSettings = createRoute({ getParentRoute: () => settings, path: '/calendar', component: CalendarSettingsPage });
+const storage = createRoute({ getParentRoute: () => settings, path: '/storage', component: StoragePage });
 const timerSettings = createRoute({ getParentRoute: () => settings, path: '/timer', component: TimerSettingsPage });
 
 export const router = createRouter({
   routeTree: root.addChildren([
     home,
     calendar,
+    notes,
     tasks,
     timer,
-    settings.addChildren([settingsIndex, appearance, clock, search, ai, bookmarks, quotes, calendarSettings, timerSettings]),
+    settings.addChildren([settingsIndex, appearance, clock, search, ai, bookmarks, quotes, calendarSettings, timerSettings, storage]),
   ]),
   // Extension pages have no server, so the route lives after the #.
   history: createHashHistory(),

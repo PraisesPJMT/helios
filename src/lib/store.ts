@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { saved } from './saved';
 
 /**
  * Settings kept in localStorage: it is synchronous, so the right theme and clock are there
@@ -25,6 +26,7 @@ export function createStore<T extends object>(
     value = { ...get(), ...patch };
     localStorage.setItem(key, JSON.stringify(value));
     listeners.forEach((l) => l());
+    saved(key);
   };
   const onStorage = (e: StorageEvent) => {
     if (e.key !== key && e.key !== null) return;
@@ -32,13 +34,11 @@ export function createStore<T extends object>(
     listeners.forEach((l) => l());
   };
   const subscribe = (listener: () => void) => {
-    if (listeners.size === 0) addEventListener('storage', onStorage);
     listeners.add(listener);
-    return () => {
-      listeners.delete(listener);
-      if (listeners.size === 0) removeEventListener('storage', onStorage);
-    };
+    return () => void listeners.delete(listener);
   };
+  // Always on, as a store that nothing shows right now must not keep an old value. Tests have no window.
+  globalThis.addEventListener?.('storage', onStorage);
 
   return { get, set, use: () => useSyncExternalStore(subscribe, get) };
 }

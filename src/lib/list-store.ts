@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { Item } from './list';
+import { saved as announce } from './saved';
 
 type Change<T> = (items: T[]) => T[];
 
@@ -46,6 +47,14 @@ export async function access<T>(key: string, change?: (saved: T[] | undefined) =
   });
 }
 
+/** Changes a saved list from outside its store, and tells every tab to read it again. */
+export async function changeSaved<T>(key: string, change: (saved: T[] | undefined) => T[]) {
+  await access<T>(key, change);
+  const channel = new BroadcastChannel(`helios:${key}`);
+  channel.postMessage(null);
+  channel.close();
+}
+
 /**
  * A list kept in IndexedDB. Changes show at once and are saved behind the scenes, on top of
  * whatever is stored at that moment, so two open tabs never overwrite each other's edits.
@@ -81,6 +90,7 @@ export function createList<T extends Item>(key: string, defaults: T[]) {
         unsaved.splice(0, batch.length);
         if (unsaved.length === 0) emit({ items, failed: false });
         channel?.postMessage(null);
+        announce(key);
       }
     } catch {
       emit({ ...state, failed: true });

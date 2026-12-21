@@ -8,7 +8,7 @@ const ACTIVE = { className: '!bg-accent-soft !border-accent !text-accent' };
 // Same order as the dock on Home. A tool without a `to` is designed but not built.
 const TOOLS: [name: string, icon: LucideIcon, to?: LinkProps['to']][] = [
   ['Calendar', Calendar, '/calendar'],
-  ['Notes', NotebookPen],
+  ['Notes', NotebookPen, '/notes'],
   ['Ideas', Lightbulb],
   ['Tasks', ListChecks, '/tasks'],
   ['Timer and alarms', Timer, '/timer'],

@@ -2,7 +2,9 @@
 
 A calm new tab with your day, your tools and your notes. Helios is a browser extension for Chrome and Firefox, and the successor to [Opsis](https://github.com/PraisesPJMT/opsis).
 
-**Early days:** so far it has the clock, the day arc, themes that switch between day and night, search, bookmarks, AI links, quotes, tasks, a calendar with reminders, and focus sessions, timers and alarms.
+**Early days:** so far it has the clock, the day arc, themes that switch between day and night, search, bookmarks, AI links, quotes, notes, tasks, a calendar with reminders, and focus sessions, timers and alarms.
+
+Your work stays on your computer. In Chrome, Helios can also keep it in a folder you choose, with notes as plain Markdown files.
 
 ## Run it
 

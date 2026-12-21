@@ -91,7 +91,7 @@ export const quoteList = createList<Quote>('quotes', [
 
 export const bookmarkOptions = createStore('helios:bookmarks', { onHome: true, names: false, newTab: false });
 /** Suggestions start off: they need the browser's permission, and send what is typed to the engine. */
-export const searchOptions = createStore('helios:search', { suggestions: false, newTab: false });
+export const searchOptions = createStore('helios:search', { mine: true, suggestions: false, newTab: false });
 export const aiOptions = createStore('helios:ai-links', { onHome: true, names: true, ask: true, newTab: true });
 
 /** The known ones that are not in the list yet, compared by site. */

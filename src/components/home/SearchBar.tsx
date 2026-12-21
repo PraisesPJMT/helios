@@ -1,6 +1,9 @@
-import { ChevronDown, Search, Sparkles } from 'lucide-react';
+import { useNavigate } from '@tanstack/react-router';
+import { ChevronDown, ListChecks, type LucideIcon, NotebookPen, Search, Sparkles } from 'lucide-react';
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import { aiList, aiOptions, engineList, searchOptions } from '@/lib/lists';
+import { findNotes, noteList } from '@/lib/notes';
+import { open as openTasks, taskList } from '@/lib/tasks';
 import { askable, queryUrl, readQuery } from '@/lib/search';
 import { suggest } from '@/lib/suggest';
 import { EngineDialog } from '../lists/EngineDialog';
@@ -25,18 +28,27 @@ export function SearchBar() {
   const query = readQuery(text, engines, chosen, askOn ? askable(assistants) : undefined);
   const { engine, ask, words } = query;
   const suggestions = useSuggestions(options.suggestions && open && !ask ? engine?.url : undefined, words);
+  const own = useOwn(options.mine && open && !ask ? words : '');
   if (!engine) return null;
 
-  const rows = words ? [words, ...suggestions] : [];
+  const web = ask ? Sparkles : Search;
+  // Enter still searches the web, so that comes first. Your own things come before anyone else's.
+  const rows: Row[] = words
+    ? [
+        { key: words, text: words, icon: web, source: '', go: () => go(words) },
+        ...own,
+        ...suggestions.map((text) => ({ key: text, text, icon: web, source: '', go: () => go(text) })),
+      ]
+    : [];
   const showList = open && rows.length > 0;
 
-  const go = (row: string) => {
-    const url = queryUrl({ ...query, words: row });
+  function go(words: string) {
+    const url = queryUrl({ ...query, words });
     if (!url) return;
     if (ask ? askInNewTab : options.newTab) window.open(url, '_blank', 'noopener');
     else location.assign(url);
     setOpen(false);
-  };
+  }
 
   const type = (value: string) => {
     setText(value);
@@ -70,7 +82,7 @@ export function SearchBar() {
         role="search"
         onSubmit={(e) => {
           e.preventDefault();
-          go(rows[showList ? selected : 0] ?? '');
+          rows[showList ? selected : 0]?.go();
         }}
         className="bg-surface border-strong rounded-card focus-within:border-accent focus-within:inset-ring-accent flex h-[60px] items-center gap-3 border pr-2.5 pl-[18px] focus-within:inset-ring"
       >
@@ -138,19 +150,17 @@ export function SearchBar() {
           <div role="listbox" id={listId} aria-label="Suggestions">
             {rows.map((row, i) => (
               <div
-                key={row}
+                key={row.key}
                 id={`${listId}-${i}`}
                 role="option"
                 aria-selected={i === selected}
                 onPointerMove={() => setSelected(i)}
-                onClick={() => go(row)}
+                onClick={row.go}
                 className={`rounded-control flex h-[38px] cursor-pointer items-center gap-3 px-2.5 ${i === selected ? 'bg-accent-soft' : ''}`}
               >
-                {ask
-                  ? <Sparkles size={18} className="text-accent shrink-0" />
-                  : <Search size={18} className={`shrink-0 ${i === selected ? 'text-accent' : 'text-secondary'}`} />}
-                <span className="flex-1 truncate text-sm/[1.4] font-medium">{row}</span>
-                <span className="text-tertiary shrink-0 font-mono text-xs/[1.4]">{source}</span>
+                <row.icon size={18} className={`shrink-0 ${ask || i === selected ? 'text-accent' : 'text-secondary'}`} />
+                <span className="flex-1 truncate text-sm/[1.4] font-medium">{row.text}</span>
+                <span className="text-tertiary shrink-0 font-mono text-xs/[1.4]">{row.source || source}</span>
               </div>
             ))}
           </div>
@@ -159,6 +169,34 @@ export function SearchBar() {
       {adding && <EngineDialog items={engines} onClose={() => setAdding(false)} />}
     </div>
   );
+}
+
+interface Row {
+  key: string;
+  text: string;
+  icon: LucideIcon;
+  /** Where it comes from. Empty means the engine in use. */
+  source: string;
+  go: () => void;
+}
+
+const MOST = 3;
+
+/** Notes and open tasks with these words in them. */
+function useOwn(words: string): Row[] {
+  const { items: notes = [] } = noteList.use();
+  const { items: tasks = [] } = taskList.use();
+  const navigate = useNavigate();
+  if (words.trim().length < 2) return [];
+  const wanted = words.toLowerCase().split(/\s+/).filter(Boolean);
+  return [
+    ...findNotes(notes, words).slice(0, MOST).map(({ id, title }) => ({
+      key: id, text: title, icon: NotebookPen, source: 'your note', go: () => void navigate({ to: '/notes', search: { note: id } }),
+    })),
+    ...openTasks(tasks).filter((t) => wanted.every((w) => t.title.toLowerCase().includes(w))).slice(0, MOST).map(({ id, title }) => ({
+      key: id, text: title, icon: ListChecks, source: 'your task', go: () => void navigate({ to: '/tasks', search: { task: id } }),
+    })),
+  ];
 }
 
 /** Asks shortly after typing stops, and drops answers to older words. */

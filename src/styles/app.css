@@ -57,3 +57,49 @@
     * { transition: none !important; animation: none !important; }
   }
 }
+
+/* A note, as the editor draws it. */
+@layer components {
+  .note {
+    @apply flex min-h-[120px] flex-col gap-4 text-[17px]/[1.5] break-words outline-none;
+
+    h1, h2, h3, h4, h5, h6 { @apply font-display text-xl/[1.3] font-medium; }
+    h1 { @apply text-[28px]/[1.2]; }
+    h4, h5, h6 { @apply text-[17px]/[1.4]; }
+    a { @apply text-accent cursor-pointer underline underline-offset-3; }
+    a.note-link { @apply bg-accent-soft rounded-[4px] px-1 no-underline; }
+    ul:not([data-type]) { @apply list-disc pl-6; }
+    ol { @apply list-decimal pl-6; }
+    li > p + *, li > ul, li > ol { @apply mt-1; }
+    blockquote { @apply border-accent text-secondary flex flex-col gap-3 border-l-[3px] pl-4; }
+    hr { @apply border-subtle; }
+    hr.ProseMirror-selectednode { @apply border-accent; }
+    img { @apply rounded-control max-w-full self-start; }
+    .ProseMirror-selectednode > img, img.ProseMirror-selectednode { @apply outline-accent outline-2 outline-offset-2; }
+    :not(pre) > code { @apply bg-inset rounded-[4px] px-1 py-0.5 font-mono text-[0.85em]; }
+
+    .tableWrapper { @apply overflow-x-auto; }
+    table { @apply w-full table-fixed border-collapse text-[15px]/[1.45]; }
+    th, td { @apply border-subtle relative border px-3 py-2 text-left align-top; }
+    th { @apply bg-inset font-semibold; }
+    .selectedCell { @apply bg-accent-soft; }
+
+    ul[data-type='taskList'] { @apply flex flex-col text-[15px]/[1.45]; }
+    ul[data-type='taskList'] li { @apply flex items-start gap-2.5 py-[9px]; }
+    ul[data-type='taskList'] li > label { @apply flex h-[22px] items-center; }
+    ul[data-type='taskList'] li > div { @apply min-w-0 flex-1; }
+    ul[data-type='taskList'] li[data-checked='true'] > div > p { @apply text-tertiary; }
+    ul[data-type='taskList'] input {
+      @apply border-strong grid size-5 shrink-0 cursor-pointer appearance-none place-items-center rounded-[6px] border;
+    }
+    ul[data-type='taskList'] input:checked { @apply bg-accent border-accent; }
+    ul[data-type='taskList'] input:checked::after {
+      @apply border-accent-contrast -mt-0.5 block h-[11px] w-[6px] rotate-45 border-r-2 border-b-2 content-[''];
+    }
+
+    p.is-editor-empty:first-child::before {
+      @apply text-tertiary pointer-events-none float-left h-0;
+      content: attr(data-placeholder);
+    }
+  }
+}

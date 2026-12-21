@@ -56,6 +56,7 @@ export function SearchEnginesPage() {
               The browser did not allow suggestions, so they stay off. Search still works. Turn them on again to be asked once more.
             </p>
           )}
+          <SettingRow title="Search your notes too" detail="Notes and tasks appear first" checked={options.mine} onChange={(mine) => set({ mine })} />
           <SettingRow title="Open in a new tab" detail="Keeps Helios open" checked={options.newTab} onChange={(newTab) => set({ newTab })} />
         </>
       }

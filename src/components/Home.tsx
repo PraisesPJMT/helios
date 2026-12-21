@@ -5,6 +5,7 @@ import { isFocusing, timerOptions, timerStore } from '@/lib/timer';
 import { ClockStage } from './clock/ClockStage';
 import { formatDate } from './clock/DigitalClock';
 import { useClockTime } from './clock/useClockTime';
+import { FolderAccess } from './FolderAccess';
 import { AiLinks } from './home/AiLinks';
 import { Bookmarks } from './home/Bookmarks';
 import { Dock } from './home/Dock';
@@ -45,6 +46,7 @@ export function Home() {
           <Dock />
         </div>
       )}
+      <FolderAccess />
     </main>
   );
 }

@@ -1,4 +1,4 @@
-import { useNavigate } from '@tanstack/react-router';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { Plus } from 'lucide-react';
 import { type ReactNode, useRef, useState } from 'react';
 import { addDays, dayKey, dayName, fromKey, WEEKDAYS } from '@/lib/calendar';
@@ -23,7 +23,8 @@ export function TasksPage() {
   const { items, failed } = taskList.use();
   const navigate = useNavigate();
   const [chosenProject, setProject] = useState<string | null>(null);
-  const [chosen, setChosen] = useState<string | null>(null);
+  const { task: asked } = useSearch({ from: '/tasks' });
+  const [chosen, setChosen] = useState<string | null>(asked ?? null);
   const [editing, setEditing] = useState<{ task?: Task } | null>(null);
   const details = useRef<HTMLDivElement>(null);
 
