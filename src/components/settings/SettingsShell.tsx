@@ -1,4 +1,4 @@
-import { Link, Outlet } from '@tanstack/react-router';
+import { Link, type LinkProps, Outlet } from '@tanstack/react-router';
 import {
   Bookmark, Calendar, Clock, Command, LayoutGrid, type LucideIcon, Palette, Quote, RefreshCw, Search, Sparkles, Terminal, Timer,
 } from 'lucide-react';
@@ -6,14 +6,14 @@ import type { ReactNode } from 'react';
 import { AppRail } from '../AppRail';
 
 // Sections without a `to` are designed but not built. Add the route here when one is.
-const SECTIONS: { name: string; icon: LucideIcon; to?: '/settings/appearance' | '/settings/clock' }[] = [
+const SECTIONS: { name: string; icon: LucideIcon; to?: LinkProps['to'] }[] = [
   { name: 'Appearance', icon: Palette, to: '/settings/appearance' },
   { name: 'Clock', icon: Clock, to: '/settings/clock' },
   { name: 'Widgets', icon: LayoutGrid },
-  { name: 'Search engines', icon: Search },
-  { name: 'AI links', icon: Sparkles },
-  { name: 'Bookmarks', icon: Bookmark },
-  { name: 'Quotes', icon: Quote },
+  { name: 'Search engines', icon: Search, to: '/settings/search-engines' },
+  { name: 'AI links', icon: Sparkles, to: '/settings/ai-links' },
+  { name: 'Bookmarks', icon: Bookmark, to: '/settings/bookmarks' },
+  { name: 'Quotes', icon: Quote, to: '/settings/quotes' },
   { name: 'Calendar', icon: Calendar },
   { name: 'Timer and alarms', icon: Timer },
   { name: 'Developer desk', icon: Terminal },

@@ -1,0 +1,41 @@
+import { useState } from 'react';
+import { quoteList } from '@/lib/lists';
+import { BUILT_IN, quoteAt, quoteOptions, quoteStep } from '@/lib/quotes';
+import { createStore } from '@/lib/store';
+import { useNow } from '@/lib/use-now';
+
+const tabs = createStore('helios:tabs', { opened: 0 });
+let opened: number | undefined;
+/** Counts this tab once, however often Home is shown in it. */
+const countTab = () => {
+  if (opened === undefined) {
+    opened = tabs.get().opened;
+    tabs.set({ opened: opened + 1 });
+  }
+  return opened;
+};
+
+export function HomeQuote() {
+  const { onHome, builtIn, shuffle, every } = quoteOptions.use();
+  const { items } = quoteList.use();
+  const now = useNow();
+  const [tab] = useState(countTab);
+  const [skipped, setSkipped] = useState(0);
+  if (!onHome || !items) return null;
+
+  const quote = quoteAt(builtIn ? [...items, ...BUILT_IN] : items, quoteStep(every, now, tab) + skipped, shuffle);
+  if (!quote) return null;
+  const next = () => setSkipped((n) => n + 1);
+  return (
+    <button
+      type="button"
+      title="Next quote"
+      onPointerEnter={(e) => e.pointerType === 'mouse' && next()}
+      onClick={next}
+      className="absolute top-[30px] right-8 flex max-w-[min(460px,45%)] cursor-pointer flex-col items-end gap-1 text-right"
+    >
+      <span className="text-[17px]/[1.45] text-balance">“{quote.text}”</span>
+      {quote.author && <span className="text-secondary text-[13px]/[1.4] font-medium">{quote.author}</span>}
+    </button>
+  );
+}

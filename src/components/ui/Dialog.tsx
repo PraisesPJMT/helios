@@ -3,18 +3,22 @@ import { Button } from './controls';
 
 interface Props {
   title: string;
-  detail: string;
+  detail?: string;
   action: string;
   width: number;
   icon?: ReactNode;
   children: ReactNode;
+  /** Another button, between the action and Cancel. */
+  extra?: ReactNode;
+  /** A button that closes the dialog and removes what is being edited. */
+  remove?: { label: string; onRemove: () => void };
   /** Return false to keep the dialog open. */
   onSave: () => boolean | void;
   onClose: () => void;
 }
 
 /** Mount it to open it. Escape, Cancel and saving all close it and put focus back where it was. */
-export function Dialog({ title, detail, action, width, icon, children, onSave, onClose }: Props) {
+export function Dialog({ title, detail, action, width, icon, children, extra, remove, onSave, onClose }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   useEffect(() => ref.current?.showModal(), []);
@@ -38,11 +42,23 @@ export function Dialog({ title, detail, action, width, icon, children, onSave, o
         <h2 id={titleId} className="font-display text-[28px]/[1.2] font-medium tracking-[-0.01em]">
           {title}
         </h2>
-        <p className="text-secondary text-[15px]/[1.45]">{detail}</p>
+        {detail && <p className="text-secondary text-[15px]/[1.45]">{detail}</p>}
         {children}
-        <div className="flex gap-2.5 pt-2">
+        <div className="flex flex-wrap gap-2.5 pt-2">
           <Button look="primary" type="submit">{action}</Button>
+          {extra}
           <Button look="ghost" onClick={() => ref.current?.close()}>Cancel</Button>
+          {remove && (
+            <Button
+              look="ghost"
+              onClick={() => {
+                ref.current?.close();
+                remove.onRemove();
+              }}
+            >
+              {remove.label}
+            </Button>
+          )}
         </div>
       </form>
     </dialog>

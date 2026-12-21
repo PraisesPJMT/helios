@@ -1,0 +1,25 @@
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M18.8181 4.89258H23.9999V19.8925C23.9999 20.7962 23.2672 21.5289 22.3636 21.5289H19.6363C19.4193 21.5289 19.2112 21.4427 19.0578 21.2892C18.9043 21.1358 18.8181 20.9277 18.8181 20.7107V4.89258Z" fill="url(#gmail-paint0_linear_0_1)"/>
+<path d="M5.18184 4.89258H0V19.8926C0 20.7961 0.73275 21.5289 1.63641 21.5289H4.36359C4.47105 21.5289 4.57746 21.5077 4.67674 21.4666C4.77602 21.4255 4.86623 21.3652 4.94221 21.2893C5.0182 21.2133 5.07847 21.1231 5.11958 21.0238C5.1607 20.9245 5.18186 20.8181 5.18184 20.7106V4.89258Z" fill="#FC413D"/>
+<path d="M4.2581 3.04566C3.1627 2.12494 1.52838 2.26648 0.60766 3.36189C-0.313064 4.45715 -0.171519 6.09147 0.923886 7.01233L11.2981 15.7326C11.4947 15.8978 11.7433 15.9884 12 15.9884C12.2568 15.9884 12.5054 15.8978 12.702 15.7326L23.0762 7.01219C24.1715 6.09147 24.313 4.45715 23.3923 3.36175C22.4716 2.26648 20.8373 2.12494 19.742 3.04566L12 9.55345L4.2581 3.04566Z" fill="url(#gmail-paint1_linear_0_1)"/>
+<defs>
+<linearGradient id="gmail-paint0_linear_0_1" x1="21.409" y1="4.89258" x2="21.409" y2="21.5289" gradientUnits="userSpaceOnUse">
+<stop stop-color="#60D673"/>
+<stop offset="0.17" stop-color="#42C868"/>
+<stop offset="0.39" stop-color="#0EBC5F"/>
+<stop offset="0.62" stop-color="#00A9BB"/>
+<stop offset="0.86" stop-color="#3C90FF"/>
+<stop offset="1" stop-color="#3186FF"/>
+</linearGradient>
+<linearGradient id="gmail-paint1_linear_0_1" x1="2.57112e-05" y1="5.18302" x2="23.9999" y2="5.18302" gradientUnits="userSpaceOnUse">
+<stop offset="0.08" stop-color="#FF63A0"/>
+<stop offset="0.3" stop-color="#FC413D"/>
+<stop offset="0.5" stop-color="#FC413D"/>
+<stop offset="0.65" stop-color="#FC413D"/>
+<stop offset="0.72" stop-color="#FC5C30"/>
+<stop offset="0.86" stop-color="#FEB10C"/>
+<stop offset="0.91" stop-color="#FEC700"/>
+<stop offset="0.96" stop-color="#FFDB0F"/>
+</linearGradient>
+</defs>
+</svg>

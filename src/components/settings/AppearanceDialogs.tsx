@@ -1,7 +1,8 @@
 import { Moon, Sun, Sunrise, Sunset } from 'lucide-react';
-import { type ReactNode, useId, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { appearanceStore, type DayTheme, type NightTheme, PAIRS } from '@/lib/appearance';
 import { Dialog } from '../ui/Dialog';
+import { Field } from '../ui/Field';
 import { themeName } from './AppearancePage';
 
 const DAYS: DayTheme[] = Object.values(PAIRS).map((p) => p.day);
@@ -101,27 +102,10 @@ export function SetTimesDialog({ onClose }: { onClose: () => void }) {
       onClose={onClose}
     >
       <div className="grid grid-cols-2 gap-3">
-        <TimeField label="Day theme starts" value={dayStart} onChange={setDayStart} />
-        <TimeField label="Night theme starts" value={nightStart} onChange={setNightStart} />
+        <Field type="time" required label="Day theme starts" value={dayStart} onChange={setDayStart} />
+        <Field type="time" required label="Night theme starts" value={nightStart} onChange={setNightStart} />
       </div>
       {error && <p role="alert" className="text-danger text-[13px]/[1.4] font-medium">{error}</p>}
     </Dialog>
-  );
-}
-
-function TimeField({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
-  const id = useId();
-  return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-sm/[1.4] font-medium">{label}</label>
-      <input
-        id={id}
-        type="time"
-        required
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="bg-surface border-strong rounded-control h-control focus:border-accent focus:inset-ring-accent border px-3.5 text-[15px] outline-none focus:inset-ring"
-      />
-    </div>
   );
 }

@@ -1,0 +1,31 @@
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g>
+<mask id="drive-mask0_0_1" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
+<g>
+<path d="M7.24717 3.58804C9.35945 -0.0706425 14.6406 -0.0707362 16.7529 3.58804L23.2566 14.8529C25.3689 18.5116 22.7285 23.085 18.5036 23.085H5.49639C1.27155 23.085 -1.36892 18.5116 0.743454 14.8529L7.24717 3.58804Z" fill="white"/>
+</g>
+</mask>
+<g mask="url(#drive-mask0_0_1)">
+<g>
+<path d="M28.0171 23.0877H14.7465L12.0003 18.3313L18.6356 6.83862L28.0171 23.0877Z" fill="url(#drive-paint0_linear_0_1)"/>
+<path d="M-4.01906 23.0859L5.36241 6.83667V6.83695L2.61722 11.5922H8.10816L14.7441 23.0856L-4.01887 23.0857L-4.01906 23.0859Z" fill="url(#drive-paint1_linear_0_1)"/>
+<path d="M12.001 -4.65625L18.6368 6.8375L15.8912 11.5931H2.61957L12.001 -4.65625Z" fill="url(#drive-paint2_linear_0_1)"/>
+</g>
+</g>
+</g>
+<defs>
+<linearGradient id="drive-paint0_linear_0_1" x1="25.9227" y1="22.1606" x2="13.1239" y2="14.4693" gradientUnits="userSpaceOnUse">
+<stop offset="0.09" stop-color="#FFE921"/>
+<stop offset="1" stop-color="#FEC700"/>
+</linearGradient>
+<linearGradient id="drive-paint1_linear_0_1" x1="14.6574" y1="22.0948" x2="1.33485" y2="14.0356" gradientUnits="userSpaceOnUse">
+<stop offset="0.15" stop-color="#A9A8FF"/>
+<stop offset="0.33" stop-color="#6D97FF"/>
+<stop offset="0.48" stop-color="#3186FF"/>
+</linearGradient>
+<linearGradient id="drive-paint2_linear_0_1" x1="16.575" y1="3.71507" x2="2.4438" y2="10.311" gradientUnits="userSpaceOnUse">
+<stop offset="0.55" stop-color="#0EBC5F"/>
+<stop offset="0.85" stop-color="#78C9FF"/>
+</linearGradient>
+</defs>
+</svg>
