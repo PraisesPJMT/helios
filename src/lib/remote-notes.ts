@@ -49,8 +49,6 @@ export interface Pull {
   base: Base[];
 }
 
-export const COPY = '(from GitHub)';
-
 const print = (note: Note) => hash(toFile(note));
 
 export const noteFrom = (c: Pick<Conflict, 'id' | 'file' | 'text' | 'edited'>, now?: Note): Note => ({
@@ -58,10 +56,10 @@ export const noteFrom = (c: Pick<Conflict, 'id' | 'file' | 'text' | 'edited'>, n
 });
 export const baseOf = (c: Conflict): Base => ({ id: c.id, file: c.file, sha: c.sha, edited: c.edited, hash: print(noteFrom(c)) });
 
-/** The other version as a note of its own. */
-export function copyOf(c: Conflict, taken: Iterable<string>, newId: () => string): Note {
+/** The other version as a note of its own, such as "Plan (from GitHub)". */
+export function copyOf(c: Conflict, taken: Iterable<string>, newId: () => string, from: string): Note {
   const copy = noteFrom(c);
-  const title = `${copy.title} ${COPY}`;
+  const title = `${copy.title} (from ${from})`;
   return { ...copy, id: newId(), title, file: fileFor(title, taken) };
 }
 
@@ -72,7 +70,7 @@ export function copyOf(c: Conflict, taken: Iterable<string>, newId: () => string
  * - Changed on both sides: as the person chose in the settings.
  */
 export function planPull(
-  notes: Note[], remote: RemoteNote[], names: Named[], base: Base[], onConflict: OnConflict, newId: () => string, now: number,
+  notes: Note[], remote: RemoteNote[], names: Named[], base: Base[], onConflict: OnConflict, newId: () => string, now: number, from: string,
 ): Pull {
   const plan: Pull = { add: [], update: [], remove: [], adopt: [], conflicts: [], base: [] };
   const here = new Map(notes.map((n) => [n.id, n]));
@@ -126,7 +124,7 @@ export function planPull(
       if (last) plan.base.push(last);
     } else {
       if (onConflict === 'both') {
-        const copy = copyOf(found, taken, newId);
+        const copy = copyOf(found, taken, newId, from);
         taken.add(copy.file);
         plan.add.push(copy);
       }

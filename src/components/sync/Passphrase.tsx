@@ -1,30 +1,37 @@
 import { LockKeyhole } from 'lucide-react';
 import { useState } from 'react';
-import { setEncryption, unlock } from '@/lib/github';
+import { services } from '@/lib/services';
+import type { Sync } from '@/lib/sync';
 import { Dialog } from '../ui/Dialog';
 import { Field } from '../ui/Field';
 import { IconTile } from './parts';
 
 const icon = <IconTile><LockKeyhole size={22} /></IconTile>;
-const FAILED = 'GitHub could not be reached, or something else was saving. Nothing changed. Try again.';
+const FAILED = 'It could not be reached, or something else was saving. Nothing changed. Try again.';
+
+/** Encryption is the same everywhere: every connected service follows. */
+const connected = () => services.filter((s) => s.info.get().place);
+const encryptAll = async (passphrase?: string) => {
+  for (const s of connected()) if (passphrase !== undefined || s.info.get().encrypted) await s.setEncryption(passphrase);
+};
 const SHORTEST = 10;
 
 /** Asks for the passphrase that was chosen on another computer. */
-export function UnlockDialog({ onClose }: { onClose: () => void }) {
+export function UnlockDialog({ sync, onClose }: { sync: Sync; onClose: () => void }) {
   const [typed, setTyped] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   return (
     <Dialog
       title="Enter your passphrase"
-      detail="The files on GitHub are encrypted. Use the passphrase you chose on your other computer."
+      detail={`The files in ${sync.name} are encrypted. Use the passphrase you chose on your other computer.`}
       icon={icon}
       width={480}
       action={busy ? 'Checking' : 'Unlock and sync'}
       busy={busy || !typed}
       onSave={async () => {
         setBusy(true);
-        const right = await unlock(typed).catch(() => undefined);
+        const right = await sync.unlock(typed).catch(() => undefined);
         setBusy(false);
         if (!right) setError(right === false ? 'That is not the passphrase. Nothing changed. Check it and try again.' : FAILED);
         return right === true;
@@ -44,7 +51,7 @@ export function EncryptDialog({ onClose }: { onClose: () => void }) {
   return (
     <Dialog
       title="Encrypt before upload"
-      detail="GitHub then only sees scrambled files, without names. You need the passphrase on every computer that syncs."
+      detail={`${connected().map((s) => s.name).join(' and ')} then only ${connected().length > 1 ? 'see' : 'sees'} scrambled files, without names. You need the passphrase on every computer that syncs.`}
       icon={icon}
       width={480}
       action={busy ? 'Encrypting' : 'Encrypt'}
@@ -54,7 +61,7 @@ export function EncryptDialog({ onClose }: { onClose: () => void }) {
         setErrors(found);
         if (Object.keys(found).length > 0) return false;
         setBusy(true);
-        const done = await setEncryption(typed).then(() => true, () => false);
+        const done = await encryptAll(typed).then(() => true, () => false);
         setBusy(false);
         if (!done) setErrors({ all: FAILED });
         return done;
@@ -64,7 +71,7 @@ export function EncryptDialog({ onClose }: { onClose: () => void }) {
       <Field label="Passphrase" type="password" autoComplete="new-password" value={typed} onChange={setTyped} error={errors.typed} autoFocus />
       <Field label="Once more" type="password" autoComplete="new-password" value={again} onChange={setAgain} error={errors.again} />
       <p className="text-secondary text-sm/[1.45]">
-        Write it down. Nobody can bring it back, not even Helios. What is on this computer stays readable, and so do the older versions already on GitHub.
+        Write it down. Nobody can bring it back, not even Helios. What is on this computer stays readable, and so do the older versions already saved there.
       </p>
       {errors.all && <p role="alert" className="text-danger text-[13px]/[1.4] font-medium">{errors.all}</p>}
     </Dialog>
@@ -84,7 +91,7 @@ export function StopEncryptingDialog({ onClose }: { onClose: () => void }) {
       busy={busy}
       onSave={async () => {
         setBusy(true);
-        const done = await setEncryption().then(() => true, () => false);
+        const done = await encryptAll().then(() => true, () => false);
         setBusy(false);
         if (!done) setError(FAILED);
         return done;

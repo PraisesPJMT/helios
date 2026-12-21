@@ -1,17 +1,21 @@
 import { Link } from '@tanstack/react-router';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { alarmList } from '@/lib/alarms';
 import { calendarList, eventList } from '@/lib/calendar';
 import { clockStore } from '@/lib/clock';
-import { conflictList, disconnectGitHub, gitHubInfo, ON_CONFLICT, type Problem as SyncProblem, syncGitHub, syncOptions, useSync, WHEN } from '@/lib/github';
+import { drive } from '@/lib/drive';
+import { allowDrive, canUseDrive, redirectUrl } from '@/lib/drive-api';
+import { github } from '@/lib/github';
 import { allowGitHub, canUseGitHub } from '@/lib/github-api';
 import { aiList, bookmarkList, engineList, quoteList } from '@/lib/lists';
 import { agoText, noteList } from '@/lib/notes';
+import { services } from '@/lib/services';
+import { ON_CONFLICT, type Problem as SyncProblem, type Sync, syncOptions, WHEN } from '@/lib/sync';
 import { open, taskList } from '@/lib/tasks';
 import { showToast } from '@/lib/toast';
 import { useNow } from '@/lib/use-now';
-import { BRANDS } from '@/lib/brands';
 import { Button, Card, Chip, SettingRow } from '../ui/controls';
+import { ConnectDrive, DriveMark } from './ConnectDrive';
 import { ConnectGitHub } from './ConnectGitHub';
 import { EncryptDialog, StopEncryptingDialog, UnlockDialog } from './Passphrase';
 import { GitHubMark, Problem } from './parts';
@@ -20,87 +24,65 @@ const CARD = 'bg-surface border-subtle rounded-card p-card flex flex-col items-s
 const SMALL = 'text-tertiary text-[13px]/[1.4] font-medium';
 
 /** What happened, what is safe, and what to press. */
-const PROBLEMS: Record<Exclude<SyncProblem, ''>, string> = {
-  offline: 'GitHub did not answer. Your changes are safe here and sync when the connection is back.',
-  'sign-in': 'GitHub no longer knows this browser. Your work is safe here. Press Sign in again to go on.',
-  gone: 'The repository cannot be reached. It may have been renamed or removed, or Helios may no longer use it. Your work is safe here. Press Sign in again to pick one.',
-  locked: 'The files on GitHub are encrypted. Your work is safe here. Enter your passphrase to go on.',
-  failed: 'The last sync did not work. Your work is safe here, and Helios tries again by itself. Press Sync now to try at once.',
-};
+const problemText = (problem: Exclude<SyncProblem, ''>, name: string, place: string) => ({
+  offline: `${name} did not answer. Your changes are safe here and sync when the connection is back.`,
+  'sign-in': `${name} no longer knows this browser. Your work is safe here. Press Sign in again to go on.`,
+  gone: `${place} cannot be reached. It may have been renamed or removed, or Helios may no longer use it. Your work is safe here. Press Sign in again to pick one.`,
+  locked: `The files in ${name} are encrypted. Your work is safe here. Enter your passphrase to go on.`,
+  failed: `The last sync with ${name} did not work. Your work is safe here, and Helios tries again by itself. Press Sync now to try at once.`,
+})[problem];
+
+type Open = 'github' | 'drive' | 'encrypt' | 'stop' | { unlock: Sync };
 
 export function SyncCards({ inFolder }: { inFolder: boolean }) {
-  const info = gitHubInfo.use();
-  const { busy } = useSync();
-  const { hour24 } = clockStore.use();
-  const now = useNow();
-  const { items: conflicts = [] } = conflictList.use();
-  const [dialog, setDialog] = useState<'connect' | 'unlock' | 'encrypt' | 'stop'>();
+  const [dialog, setDialog] = useState<Open>();
   const [refused, setRefused] = useState(false);
-  const connected = info.repo !== '';
-  const lost = info.problem === 'sign-in' || info.problem === 'gone';
+  const git = github.info.use();
+  const cloud = drive.info.use();
+  const connected = services.filter((s) => s.info.get().place);
+  const encrypted = connected.length > 0 && connected.every((s) => s.info.get().encrypted);
+  const close = () => setDialog(undefined);
 
-  const connect = async () => {
+  const connectGitHub = async () => {
     const allowed = await allowGitHub().catch(() => false);
     setRefused(!allowed);
-    if (allowed) setDialog('connect');
+    if (allowed) setDialog('github');
   };
-  const close = () => setDialog(undefined);
-  const first = conflicts[0];
+  const connectDrive = async () => {
+    const allowed = await allowDrive().catch(() => false);
+    setRefused(!allowed);
+    if (allowed) setDialog('drive');
+  };
+  const locked = connected.find((s) => s.info.get().problem === 'locked');
 
   return (
     <>
       <div className="grid grid-cols-1 gap-[18px] min-[1100px]:grid-cols-2">
-        <section className={CARD}>
-          <Heading icon={<GitHubMark size={18} />} title="GitHub" status={!connected ? 'Not connected' : info.problem ? 'Needs a look' : 'Connected'} />
-          {connected ? (
-            <>
-              <a href={`https://github.com/${info.repo}`} target="_blank" rel="noopener" className="font-mono text-[13px]/[1.55] hover:underline">{info.repo}</a>
-              <p className={SMALL}>
-                Private, {info.branch} branch. {busy ? 'Syncing now.' : info.committed ? `Last commit ${agoText(info.committed, now, hour24)}.` : info.synced ? `Synced ${agoText(info.synced, now, hour24)}.` : ''}
-              </p>
-              <div className="mt-auto flex flex-wrap gap-2.5 pt-2">
-                {info.problem === 'locked' ? (
-                  <Button look="primary" onClick={() => setDialog('unlock')}>Enter passphrase</Button>
-                ) : lost ? (
-                  <Button look="primary" onClick={() => void connect()}>Sign in again</Button>
-                ) : (
-                  <Button look="primary" disabled={busy} onClick={() => void syncGitHub()}>Sync now</Button>
-                )}
-                <Button
-                  look="ghost"
-                  onClick={() => {
-                    void disconnectGitHub();
-                    showToast(`${info.repo} is no longer used. Its files are still on GitHub.`);
-                  }}
-                >
-                  Disconnect
-                </Button>
-              </div>
-            </>
-          ) : (
-            <>
-              <p className="text-[15px]/[1.45]">Keep full history in a private repository</p>
-              <p className={SMALL}>{canUseGitHub() ? 'You choose the one repository Helios can use.' : 'This copy of Helios was built without a GitHub app. The README says how to add one.'}</p>
-              <div className="mt-auto pt-2"><Button look="primary" disabled={!canUseGitHub()} onClick={() => void connect()}>Connect GitHub</Button></div>
-            </>
-          )}
-        </section>
-        <section className={`${CARD} opacity-60`}>
-          <Heading icon={<span className="block size-[18px] [&>svg]:size-full" dangerouslySetInnerHTML={{ __html: BRANDS.drive! }} />} title="Google Drive" status="Not built yet" />
-          <p className="text-[15px]/[1.45]">Keep a copy in a Drive folder</p>
-          <p className={SMALL}>Helios can only see files it creates.</p>
-          <div className="mt-auto pt-2"><Button disabled>Connect Google Drive</Button></div>
-        </section>
+        <ServiceCard
+          sync={github}
+          icon={<GitHubMark size={18} />}
+          pitch="Keep full history in a private repository"
+          detail={canUseGitHub() ? 'You choose the one repository Helios can use.' : 'This copy of Helios was built without a GitHub app. The README says how to add one.'}
+          place={<a href={`https://github.com/${git.place}`} target="_blank" rel="noopener" className="font-mono text-[13px]/[1.55] hover:underline">{git.place}</a>}
+          where={`Private, ${git.placeId} branch.`}
+          ready={canUseGitHub()}
+          onConnect={() => void connectGitHub()}
+          onUnlock={() => setDialog({ unlock: github })}
+        />
+        <ServiceCard
+          sync={drive}
+          icon={<DriveMark size={18} />}
+          pitch="Keep a copy in a Drive folder"
+          detail={canUseDrive() ? 'Helios can only see files it creates.' : `This copy of Helios was built without a Google client. The README says how to add one${redirectUrl() ? `, with this address: ${redirectUrl()}` : ''}.`}
+          place={<a href={`https://drive.google.com/drive/folders/${cloud.placeId}`} target="_blank" rel="noopener" className="font-mono text-[13px]/[1.55] hover:underline">My Drive / {cloud.place}</a>}
+          where={`Signed in as ${cloud.account}.`}
+          ready={canUseDrive()}
+          onConnect={() => void connectDrive()}
+          onUnlock={() => setDialog({ unlock: drive })}
+        />
       </div>
-      {refused && <Problem>Helios needs to reach github.com to sign in, and the browser was told no. Nothing changed. Press Connect GitHub to be asked again.</Problem>}
-      {connected && info.problem && <Problem>{PROBLEMS[info.problem]}</Problem>}
-      {first && (
-        <Problem>
-          {conflicts.length === 1 ? 'One note' : `${conflicts.length} notes`} changed in two places. Both versions are safe.{' '}
-          <Link to="/notes" search={{ note: first.id }} className="text-accent hover:underline">Choose what to keep</Link>
-        </Problem>
-      )}
-      {connected ? (
+      {refused && <Problem>The browser was told no when it asked if Helios may send your work there. Nothing changed. Press Connect again to be asked again.</Problem>}
+      {connected.length > 0 ? (
         <div className="grid grid-cols-1 items-start gap-[18px] min-[1100px]:grid-cols-[3fr_2fr]">
           <WhatSyncs />
           <Card title="How it syncs">
@@ -108,9 +90,9 @@ export function SyncCards({ inFolder }: { inFolder: boolean }) {
             <Choices label="If a note changed on both sides" options={ON_CONFLICT} field="both" />
             <SettingRow
               title="Encrypt before upload"
-              detail={info.encrypted ? 'With your passphrase' : 'Needs a passphrase'}
-              checked={info.encrypted}
-              onChange={(on) => setDialog(info.problem === 'locked' ? 'unlock' : on ? 'encrypt' : 'stop')}
+              detail={encrypted ? 'With your passphrase' : 'Needs a passphrase'}
+              checked={encrypted}
+              onChange={(on) => setDialog(locked ? { unlock: locked } : on ? 'encrypt' : 'stop')}
             />
           </Card>
         </div>
@@ -121,21 +103,84 @@ export function SyncCards({ inFolder }: { inFolder: boolean }) {
           </p>
         </Card>
       )}
-      {dialog === 'connect' && <ConnectGitHub onClose={close} />}
-      {dialog === 'unlock' && <UnlockDialog onClose={close} />}
+      {dialog === 'github' && <ConnectGitHub onClose={close} />}
+      {dialog === 'drive' && <ConnectDrive onClose={close} onGitHub={() => void connectGitHub()} />}
       {dialog === 'encrypt' && <EncryptDialog onClose={close} />}
       {dialog === 'stop' && <StopEncryptingDialog onClose={close} />}
+      {typeof dialog === 'object' && <UnlockDialog sync={dialog.unlock} onClose={close} />}
     </>
   );
 }
 
-function Heading({ icon, title, status }: { icon: React.ReactNode; title: string; status: string }) {
+interface CardProps {
+  sync: Sync;
+  icon: ReactNode;
+  pitch: string;
+  detail: string;
+  place: ReactNode;
+  where: string;
+  ready: boolean;
+  onConnect: () => void;
+  onUnlock: () => void;
+}
+
+function ServiceCard({ sync, icon, pitch, detail, place, where, ready, onConnect, onUnlock }: CardProps) {
+  const info = sync.info.use();
+  const { busy } = sync.use();
+  const { hour24 } = clockStore.use();
+  const now = useNow();
+  const { items: conflicts = [] } = sync.conflicts.use();
+  const connected = info.place !== '';
+  const lost = info.problem === 'sign-in' || info.problem === 'gone';
+  const first = conflicts[0];
+
   return (
-    <div className="flex w-full items-center gap-2">
-      <span className="text-accent">{icon}</span>
-      <h2 className="flex-1 text-base/[1.35] font-semibold">{title}</h2>
-      <span className={SMALL}>{status}</span>
-    </div>
+    <section aria-label={sync.name} className={CARD}>
+      <div className="flex w-full items-center gap-2">
+        <span className="text-accent">{icon}</span>
+        <h2 className="flex-1 text-base/[1.35] font-semibold">{sync.name}</h2>
+        <span className={SMALL}>{!connected ? 'Not connected' : info.problem ? 'Needs a look' : 'Connected'}</span>
+      </div>
+      {connected ? (
+        <>
+          {place}
+          <p className={SMALL}>
+            {where} {busy ? 'Syncing now.' : info.committed ? `Last saved there ${agoText(info.committed, now, hour24)}.` : info.synced ? `Synced ${agoText(info.synced, now, hour24)}.` : ''}
+          </p>
+          {info.problem && <p role="alert" className="text-secondary text-[13px]/[1.45] font-medium">{problemText(info.problem, sync.name, info.place)}</p>}
+          {first && (
+            <p role="alert" className="text-secondary text-[13px]/[1.45] font-medium">
+              {conflicts.length === 1 ? 'One note' : `${conflicts.length} notes`} changed in two places. Both versions are safe.{' '}
+              <Link to="/notes" search={{ note: first.id }} className="text-accent hover:underline">Choose what to keep</Link>
+            </p>
+          )}
+          <div className="mt-auto flex flex-wrap gap-2.5 pt-2">
+            {info.problem === 'locked' ? (
+              <Button look="primary" onClick={onUnlock}>Enter passphrase</Button>
+            ) : lost ? (
+              <Button look="primary" onClick={onConnect}>Sign in again</Button>
+            ) : (
+              <Button look="primary" disabled={busy} onClick={() => void sync.sync()}>Sync now</Button>
+            )}
+            <Button
+              look="ghost"
+              onClick={() => {
+                void sync.disconnect();
+                showToast(`${sync.name} is no longer used. Its files are still there.`);
+              }}
+            >
+              Disconnect
+            </Button>
+          </div>
+        </>
+      ) : (
+        <>
+          <p className="text-[15px]/[1.45]">{pitch}</p>
+          <p className={`${SMALL} break-all`}>{detail}</p>
+          <div className="mt-auto pt-2"><Button look="primary" disabled={!ready} onClick={onConnect}>Connect {sync.name}</Button></div>
+        </>
+      )}
+    </section>
   );
 }
 
@@ -172,7 +217,7 @@ function WhatSyncs() {
       onChange={(on) => {
         syncOptions.set({ [key]: on });
         // Turning one on is a change to catch up with.
-        if (on && options.when === 'change') void syncGitHub();
+        if (on && options.when === 'change') services.forEach((s) => void s.sync());
       }}
     />
   );

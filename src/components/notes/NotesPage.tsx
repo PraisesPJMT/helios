@@ -3,7 +3,7 @@ import { CircleAlert, CircleCheck, Globe, NotebookPen, Plus, RefreshCw, Search }
 import { useEffect, useRef, useState } from 'react';
 import { clockStore } from '@/lib/clock';
 import { allowFolder, canUseFolder, chooseFolder, folderInfo, syncFolder, useFolder } from '@/lib/folder';
-import { conflictList, gitHubInfo, useSync } from '@/lib/github';
+import { services } from '@/lib/services';
 import { add } from '@/lib/list';
 import { newId } from '@/lib/lists';
 import { byTitle, editedText, fileFor, findNotes, fromFile, type Note, noteList, previewText, tagsOf, UNTITLED } from '@/lib/notes';
@@ -39,7 +39,7 @@ export function NotesPage() {
   const picker = useRef<HTMLInputElement>(null);
   const [words, setWords] = useState('');
   const [chosenTag, setTag] = useState<string | null>(null);
-  const { items: conflicts = [] } = conflictList.use();
+  const lists = services.map((s) => s.conflicts.use().items ?? []);
   /** The version that was left for later, so it does not ask again at once. */
   const [later, setLater] = useState('');
 
@@ -56,7 +56,8 @@ export function NotesPage() {
     if (note && note.id !== asked) void navigate({ to: '/notes', search: { note: note.id }, replace: true });
   }, [note?.id, asked]);
 
-  const conflict = conflicts.find((c) => c.id === note?.id);
+  const at = lists.findIndex((list) => list.some((c) => c.id === note?.id));
+  const conflict = lists[at]?.find((c) => c.id === note?.id);
 
   const open = (id: string) => void navigate({ to: '/notes', search: { note: id }, replace: true });
   const make = (title = UNTITLED) => {
@@ -148,7 +149,7 @@ export function NotesPage() {
         {items && <FileStatus note={note} />}
       </div>
       {note && conflict && conflict.sha !== later && (
-        <ConflictDialog key={conflict.sha} note={note} conflict={conflict} onClose={() => setLater(conflict.sha)} />
+        <ConflictDialog key={conflict.sha} sync={services[at]!} note={note} conflict={conflict} onClose={() => setLater(conflict.sha)} />
       )}
       <input
         ref={picker}
@@ -173,11 +174,14 @@ const LINK = 'text-accent cursor-pointer hover:underline';
 function FileStatus({ note }: { note?: Note }) {
   const { status, busy, waiting } = useFolder();
   const { name } = folderInfo.use();
-  const git = gitHubInfo.use();
-  const sync = useSync();
-  const arriving = sync.busy || sync.waiting;
+  const infos = services.map((s) => s.info.use());
+  const states = services.map((s) => s.use());
+  const fine = services.filter((_, i) => infos[i]!.place && !infos[i]!.problem);
+  const troubled = services.find((_, i) => infos[i]!.place && infos[i]!.problem);
+  const arriving = states.some((s, i) => infos[i]!.place && (s.busy || s.waiting));
   // A folder that needs help comes first. This follows "Saved to folder" or "Saved in this browser".
-  const onGitHub = git.repo !== '' && !git.problem && (arriving ? ', syncing to GitHub' : ', synced to GitHub');
+  const names = fine.map((s) => s.name).join(' and ');
+  const onGitHub = fine.length > 0 && (arriving ? `, syncing to ${names}` : `, synced to ${names}`);
   const inFolder = status === 'ready' || status === 'ask' || status === 'failed';
   const act = (work: () => Promise<unknown>) => () => void work().catch(() => showToast('The folder could not be opened. Your notes are safe in this browser.'));
 
@@ -209,7 +213,7 @@ function FileStatus({ note }: { note?: Note }) {
             {canUseFolder() && <button type="button" onClick={act(chooseFolder)} className={LINK}>Save to a folder</button>}
           </>
         )}
-        {git.problem && <Link to="/settings/storage" className={LINK}>{git.problem === 'offline' ? 'GitHub does not answer' : 'GitHub needs a look'}</Link>}
+        {troubled && <Link to="/settings/storage" className={LINK}>{troubled.info.get().problem === 'offline' ? `${troubled.name} does not answer` : `${troubled.name} needs a look`}</Link>}
       </span>
     </footer>
   );

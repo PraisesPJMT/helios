@@ -1,12 +1,12 @@
-import { Check, CircleCheck, Copy, FolderClosed, LockKeyhole, Plus, RefreshCw } from 'lucide-react';
+import { Copy, FolderClosed, LockKeyhole, Plus, RefreshCw } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { connectRepo, gitHubInfo, useSync } from '@/lib/github';
+import { github } from '@/lib/github';
 import { askCode, type Code, GitHubError, INSTALL, listRepos, NEW_REPO, readLogin, type Repo, signOut, waitForSignIn } from '@/lib/github-api';
 import { useNow } from '@/lib/use-now';
 import { Button } from '../ui/controls';
 import { Dialog } from '../ui/Dialog';
 import { Choice, GitHubMark, IconTile } from './parts';
-import { UnlockDialog } from './Passphrase';
+import { Copying } from './Copying';
 
 const mark = <IconTile><GitHubMark size={24} /></IconTile>;
 const openTab = (url: string) => void window.open(url, '_blank', 'noopener');
@@ -28,17 +28,25 @@ export function ConnectGitHub({ onClose }: { onClose: () => void }) {
         login={login}
         onPick={(repo) => {
           setCopying(true);
-          void connectRepo(login, repo);
+          void github.connect(login, repo.name, repo.branch);
         }}
         onClose={() => {
           // Signed in but nothing picked: forget it, unless a repository was in use already.
-          if (!gitHubInfo.get().repo) void signOut();
+          if (!github.info.get().place) void signOut();
           onClose();
         }}
       />
     );
   }
-  return <Copying onClose={onClose} />;
+  return (
+    <Copying
+      sync={github}
+      icon={mark}
+      done={(files, place) => `${files} files are in ${place}.`}
+      link={{ label: 'View repository', url: `https://github.com/${github.info.get().place}` }}
+      onClose={onClose}
+    />
+  );
 }
 
 function EnterCode({ onDone, onClose }: { onDone: (login: string) => void; onClose: () => void }) {
@@ -230,47 +238,6 @@ function PickRepo({ login, onPick, onClose }: { login: string; onPick: (repo: Re
       </div>
       {limited}
       {error}
-    </Dialog>
-  );
-}
-
-function Copying({ onClose }: { onClose: () => void }) {
-  const { busy, done, total } = useSync();
-  const { repo, files, problem } = gitHubInfo.use();
-
-  if (busy) {
-    return (
-      <Dialog key="copying" title="Copying your work" detail={total > 0 ? `${done} of ${total} files. You can keep using Helios.` : 'Looking at the repository. You can keep using Helios.'} icon={<IconTile><RefreshCw size={22} /></IconTile>} width={480} action="Continue in background" cancel={false} onSave={() => {}} onClose={onClose}>
-        <progress aria-label="Files copied" max={total || 1} value={done} className="progress w-full" />
-      </Dialog>
-    );
-  }
-  if (problem === 'locked') return <UnlockDialog onClose={onClose} />;
-  if (problem) {
-    return (
-      <Dialog key="problem" title="The copy is not finished" detail="Your work is safe here. Helios tries again by itself, and Storage and sync shows how it is going." icon={mark} width={480} action="Close" cancel={false} onSave={() => {}} onClose={onClose}>
-        {null}
-      </Dialog>
-    );
-  }
-  return (
-    <Dialog
-      key="done"
-      title="Your work is backed up"
-      detail={`${files} files are in ${repo}.`}
-      icon={<span className="flex gap-2.5">{mark}<IconTile><Check size={22} /></IconTile></span>}
-      width={480}
-      action="Done"
-      cancel={false}
-      extra={<Button look="ghost" onClick={() => openTab(`https://github.com/${repo}`)}>View repository</Button>}
-      onSave={() => {}}
-      onClose={onClose}
-    >
-      <ul className="flex flex-col gap-3 text-sm/[1.4] font-medium">
-        {['Notes, tasks, events, alarms and bookmarks', 'New changes sync a few seconds after you stop typing'].map((text) => (
-          <li key={text} className="flex items-center gap-2.5"><CircleCheck size={18} className="text-success shrink-0" />{text}</li>
-        ))}
-      </ul>
     </Dialog>
   );
 }

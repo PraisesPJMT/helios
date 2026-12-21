@@ -18,7 +18,7 @@ import { TimerPage } from './components/timer/TimerPage';
 import { Toaster } from './components/ui/Toaster';
 import { appearanceStore, applyAppearance } from './lib/appearance';
 import { watchFolder } from './lib/folder';
-import { watchGitHub } from './lib/github';
+import { watchSync } from './lib/services';
 import { useReminders } from './lib/use-reminders';
 import { useTheme } from './lib/use-theme';
 
@@ -28,7 +28,7 @@ function Root() {
   useLayoutEffect(() => applyAppearance(appearance, theme), [appearance, theme]);
   useReminders();
   useEffect(watchFolder, []);
-  useEffect(watchGitHub, []);
+  useEffect(watchSync, []);
   return (
     <>
       <Outlet />

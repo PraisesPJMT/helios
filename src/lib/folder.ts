@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import type { Item } from './list';
 import { access, changeSaved as change } from './list-store';
 import { newId } from './lists';
-import { isItems } from './merge';
+import { isItems, merge, same } from './merge';
 import { hash, planNotes, type Synced } from './note-sync';
 import { imagesIn, type Note, type NoteImage, toFile, unsavedEdits } from './notes';
 import { onSaved } from './saved';
@@ -62,7 +62,7 @@ export const LISTS: Record<string, string> = {
   calendars: 'calendars', events: 'events', tasks: 'tasks', alarms: 'alarms', 'focus-log': 'focus-sessions',
 };
 /** These belong to this computer: where it is, its folder, how it syncs and the timer that is running. */
-export const LOCAL = ['helios:place', 'helios:folder', 'helios:timer', 'helios:sync', 'helios:github'];
+export const LOCAL = ['helios:place', 'helios:folder', 'helios:timer', 'helios:sync', 'helios:github', 'helios:drive'];
 export const SETTINGS = 'settings.json';
 
 export const json = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`;
@@ -114,15 +114,6 @@ async function write(dir: FileSystemDirectoryHandle, name: string, data: string 
   return (await file.getFile()).lastModified;
 }
 
-const readText = async (dir: FileSystemDirectoryHandle, name: string): Promise<string | undefined> => {
-  try {
-    return await (await (await dir.getFileHandle(name)).getFile()).text();
-  } catch (error) {
-    if ((error as DOMException).name === 'NotFoundError') return undefined;
-    throw error;
-  }
-};
-
 const removeFile = (dir: FileSystemDirectoryHandle, name: string) =>
   dir.removeEntry(name).catch((error: DOMException) => {
     if (error.name !== 'NotFoundError') throw error;
@@ -131,7 +122,8 @@ const removeFile = (dir: FileSystemDirectoryHandle, name: string) =>
 /** What was last in the folder. A new folder starts with an empty one. */
 interface Index extends Item {
   notes: Synced[];
-  json: Record<string, string>;
+  /** Older versions kept a fingerprint of each file. */
+  json: Record<string, Written | string>;
   images: string[];
 }
 const EMPTY: Index = { id: 'index', notes: [], json: {}, images: [] };
@@ -202,15 +194,84 @@ async function syncNotes(dir: Directory, index: Index): Promise<Pick<Index, 'not
   return { notes: synced, images: [...inFolder], files: synced.length + inFolder.size, bytes };
 }
 
-async function writeJson(dir: Directory, index: Index) {
-  const written = { ...index.json };
+interface Written {
+  /** The file's own time, so an unchanged file is not read again. */
+  modified: number;
+  /** What the file held: the starting point when both sides changed. */
+  value: unknown;
+}
+
+const parse = (text: string): unknown => {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+};
+
+/** A copy of the folder's file in "older", before Helios writes over something it could not read or join. */
+async function putAside(dir: FileSystemDirectoryHandle, name: string, text: string) {
+  const older = await dir.getDirectoryHandle('older', { create: true });
+  const stamp = new Date().toISOString().slice(0, 19).replaceAll(':', '-');
+  await write(older, name.replace('.json', ` ${stamp}.json`), text);
+}
+
+/** Joins what the folder holds with what is here. Returns what is here afterwards. */
+async function mergeHere(key: string, base: unknown, theirs: unknown): Promise<unknown> {
+  if (key) {
+    const mine = await access(key);
+    const joined = merge(base, mine, theirs) as Item[];
+    // Looked at first, so nothing is written when nothing changes.
+    if (!same(joined, mine)) await changeSaved(key, (now) => merge(base, now, theirs) as Item[]);
+    return access(key);
+  }
+  const mine = readSettings();
+  const joined = merge(base, mine, theirs) as Record<string, unknown>;
+  for (const [name, value] of Object.entries(joined)) if (!same(value, mine[name])) saveSetting(name, value);
+  return readSettings();
+}
+
+/**
+ * Lists and settings go both ways, as notes do. A change on either side is kept, item by item and
+ * field by field; when both changed the same field, this browser wins.
+ */
+async function syncJson(dir: Directory, index: Index) {
+  const written: Record<string, Written> = {};
   let bytes = 0;
-  for (const { path, data } of await jsonFiles()) {
+  const files = [...Object.entries(LISTS).map(([key, name]) => ({ key, path: `${name}.json` })), { key: '', path: SETTINGS }];
+  for (const { key, path } of files) {
+    const before = index.json[path];
+    const handle = await dir.getFileHandle(path).catch(() => undefined);
+    const file = await handle?.getFile();
+    let here: unknown = key ? await access(key) : readSettings();
+    let base = typeof before === 'object' ? before.value : undefined;
+    /** The folder's copy, when it was read this round and could be used. */
+    let read: Written | undefined;
+    if (file && file.lastModified !== (typeof before === 'object' ? before.modified : -1)) {
+      const text = await file.text();
+      const theirs = parse(text);
+      // Written by an older Helios, which kept only a fingerprint.
+      if (typeof before === 'string' && hash(text) === before) base = theirs;
+      const fine = key ? isItems(theirs) : typeof theirs === 'object' && theirs !== null && !Array.isArray(theirs);
+      if (!fine) {
+        // Broken by hand: kept aside, and written again from here.
+        await putAside(dir, path, text);
+      } else {
+        here = await mergeHere(key, base, theirs);
+        read = { modified: file.lastModified, value: theirs };
+        // The first time, nothing says what either side removed, so the folder's own copy is kept too.
+        if (base === undefined && !same(theirs, here)) await putAside(dir, path, text);
+      }
+    }
+    if (here === undefined) {
+      if (before !== undefined && typeof before === 'object') written[path] = before;
+      continue;
+    }
+    const data = json(here);
     bytes += data.length;
-    const print = hash(data);
-    if (written[path] === print) continue;
-    await write(dir, path, data);
-    written[path] = print;
+    // Not written again when it already says the same, or two browsers would take turns forever.
+    const there = read ?? (typeof before === 'object' && file?.lastModified === before.modified ? before : undefined);
+    written[path] = there && same(there.value, here) ? there : { modified: await write(dir, path, data), value: here };
   }
   return { json: written, bytes };
 }
@@ -234,7 +295,7 @@ export async function syncFolder() {
       const { files, bytes, ...notes } = await syncNotes(dir, index);
       // Saved in between, so a problem with the rest does not make every note look new.
       await saveIndex({ ...index, ...notes });
-      const rest = await writeJson(dir, index);
+      const rest = await syncJson(dir, index);
       await saveIndex({ ...index, ...notes, json: rest.json });
       folderInfo.set({ name: dir.name, files: files + Object.keys(rest.json).length, bytes: bytes + rest.bytes });
     });
@@ -252,47 +313,6 @@ export async function syncFolder() {
 
 // ---- Choosing it
 
-/**
- * Brings back what a folder already holds, after moving to a new browser or clearing this one.
- * What is here already wins, and the folder's own file is put aside in "older".
- */
-async function restore(dir: Directory, now: Date) {
-  const putAside = async (name: string, text: string) => {
-    const older = await dir.getDirectoryHandle('older', { create: true });
-    const stamp = now.toISOString().slice(0, 19).replaceAll(':', '-');
-    await write(older, name.replace('.json', ` ${stamp}.json`), text);
-  };
-  const parse = (text: string): unknown => {
-    try {
-      return JSON.parse(text);
-    } catch {
-      return undefined;
-    }
-  };
-
-  for (const [key, name] of Object.entries(LISTS)) {
-    const text = await readText(dir, `${name}.json`);
-    if (text === undefined) continue;
-    const found = parse(text);
-    const here = await access(key);
-    if (isItems(found) && (here === undefined || here.length === 0)) {
-      await changeSaved(key, () => found);
-    } else if (text !== json(here)) {
-      await putAside(`${name}.json`, text);
-    }
-  }
-
-  const text = await readText(dir, SETTINGS);
-  const found = text === undefined ? undefined : parse(text);
-  if (text === undefined) return;
-  if (typeof found === 'object' && found !== null) {
-    for (const [name, value] of Object.entries(found)) {
-      if (localStorage.getItem(`helios:${name}`) === null) saveSetting(name, value);
-    }
-  }
-  if (text !== settingsText()) await putAside(SETTINGS, text);
-}
-
 interface Saved extends Item {
   handle: FileSystemDirectoryHandle;
 }
@@ -309,7 +329,7 @@ export async function chooseFolder(): Promise<boolean> {
   const same = folder ? await folder.isSameEntry(picked).catch(() => false) : false;
   if (!same) {
     await alone(async () => {
-      await restore(picked, new Date());
+      // A new folder starts from nothing: the first round joins what it holds with what is here.
       await saveIndex(EMPTY);
       await access<Saved>('folder', () => [{ id: 'folder', handle: picked }]);
     });
@@ -360,11 +380,13 @@ export function watchFolder() {
   const stop = onSaved((key, by) => {
     if (by !== 'folder' && !LOCAL.includes(key)) soon();
   });
-  // A file may have been changed in another app while this tab was hidden.
+  // A file may have been changed in another app or browser while this tab was hidden or in the background.
   document.addEventListener('visibilitychange', look);
+  window.addEventListener('focus', soon);
   return () => {
     clearTimeout(timer);
     stop();
     document.removeEventListener('visibilitychange', look);
+    window.removeEventListener('focus', soon);
   };
 }

@@ -2,6 +2,9 @@ import { browser } from 'wxt/browser';
 import { fromBase64, toBase64, toHex } from './encrypt';
 import type { Item } from './list';
 import { access } from './list-store';
+import { type Change, type Head as SyncHead, SyncError as GitHubError } from './sync';
+
+export { GitHubError };
 
 /** The Helios app on GitHub. Neither is a secret. See "GitHub sync" in the README. */
 const CLIENT_ID: string = import.meta.env.WXT_GITHUB_CLIENT_ID ?? '';
@@ -13,16 +16,6 @@ const SITE = 'https://github.com';
 export const NEW_REPO = `${SITE}/new?${new URLSearchParams({ name: 'helios-data', visibility: 'private', description: 'My Helios notes, tasks and lists' })}`;
 export const INSTALL = `${SITE}/apps/${APP}/installations/new`;
 
-/**
- * offline: no answer. sign-in: GitHub no longer accepts us. gone: the repository cannot be reached.
- * moved: someone else saved first. failed: anything else.
- */
-export type Reason = 'offline' | 'sign-in' | 'gone' | 'moved' | 'failed';
-export class GitHubError extends Error {
-  constructor(readonly reason: Reason, message: string = reason, readonly status = 0) {
-    super(message);
-  }
-}
 
 // ---- Signing in
 
@@ -49,7 +42,7 @@ interface Account extends Item {
 }
 const readAccount = async () => (await access<Account>('github'))?.[0];
 const saveAccount = (account?: Account) => access<Account>('github', () => (account ? [account] : []));
-export const signOut = () => saveAccount();
+export const signOut = async () => void (await saveAccount());
 
 async function post(path: string, body: Record<string, string>, signal?: AbortSignal): Promise<Record<string, unknown>> {
   try {
@@ -193,12 +186,9 @@ export async function listRepos(): Promise<{ repos: Repo[]; open: number }> {
 /** Helios keeps to this folder, so the repository can hold other things too. */
 export const ROOT = 'helios/';
 
-/** One saved state of the repository. Paths are inside Helios's folder. */
-export interface Head {
-  commit: string;
+/** One commit. Its version is the commit's own id. */
+export interface Head extends SyncHead {
   tree: string;
-  /** Each file and its fingerprint. */
-  files: Record<string, string>;
 }
 
 const base = ({ name }: Repo) => `/repos/${name}`;
@@ -218,16 +208,16 @@ export async function readHead(repo: Repo, known?: Head): Promise<Head> {
     await ask(`${base(repo)}/contents/${ROOT}README.md`, 'PUT', { message: 'Start of Helios', content: toBase64(new TextEncoder().encode(README)) });
     return latest();
   });
-  if (object.sha === known?.commit) return known;
+  if (object.sha === known?.version) return known;
   const { tree } = await ask<{ tree: { sha: string } }>(`${base(repo)}/git/commits/${object.sha}`);
   const all = await ask<{ tree: { path: string; type: string; sha: string }[]; truncated: boolean }>(`${base(repo)}/git/trees/${tree.sha}?recursive=1`);
   // Files that are missing from the answer would look removed.
   if (all.truncated) throw new GitHubError('failed', 'The repository has too many files');
   const files = all.tree.filter((f) => f.type === 'blob' && f.path.startsWith(ROOT)).map((f) => [f.path.slice(ROOT.length), f.sha]);
-  return { commit: object.sha, tree: tree.sha, files: Object.fromEntries(files) };
+  return { version: object.sha, tree: tree.sha, files: Object.fromEntries(files) };
 }
 
-export const readBlob = async (repo: Repo, sha: string) => fromBase64((await ask<{ content: string }>(`${base(repo)}/git/blobs/${sha}`)).content);
+export const readBlob = async (repo: Repo, sha: string): Promise<Uint8Array<ArrayBuffer>> => fromBase64((await ask<{ content: string }>(`${base(repo)}/git/blobs/${sha}`)).content);
 
 /** The fingerprint git gives a file. */
 export async function gitSha(content: Uint8Array): Promise<string> {
@@ -237,9 +227,6 @@ export async function gitSha(content: Uint8Array): Promise<string> {
   all.set(content, head.length);
   return toHex(await crypto.subtle.digest('SHA-1', all));
 }
-
-/** A text, a picture, or null to remove the file. */
-export type Change = { path: string; content: string | Uint8Array | null };
 
 const AT_ONCE = 40;
 
@@ -264,9 +251,9 @@ export async function commit(repo: Repo, head: Head, changes: Change[], message:
     ({ sha: tree } = await ask<{ sha: string }>(`${base(repo)}/git/trees`, 'POST', { base_tree: tree, tree: entries }));
     onDone(part.length);
   }
-  const { sha } = await ask<{ sha: string }>(`${base(repo)}/git/commits`, 'POST', { message, tree, parents: [head.commit] });
+  const { sha } = await ask<{ sha: string }>(`${base(repo)}/git/commits`, 'POST', { message, tree, parents: [head.version] });
   await ask(`${base(repo)}/git/refs/heads/${encodeURI(repo.branch)}`, 'PATCH', { sha, force: false }).catch((error: GitHubError) => {
     throw error.status === 422 || error.status === 409 ? new GitHubError('moved') : error;
   });
-  return { commit: sha, tree, files };
+  return { version: sha, tree, files };
 }

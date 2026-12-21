@@ -1,5 +1,5 @@
 /** Who saved it. A second copy, such as the folder, does not need to hear about its own work. */
-export type SavedBy = 'person' | 'folder' | 'github';
+export type SavedBy = 'person' | 'folder' | 'github' | 'drive';
 
 const listeners = new Set<(key: string, by: SavedBy) => void>();
 

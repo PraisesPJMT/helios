@@ -49,7 +49,7 @@ describe('notes on both sides', () => {
   const name = (n: Note): Named => ({ id: n.id, file: n.file, edited: n.edited });
   const pull = (notes: Note[], remote: RemoteNote[], names: Named[], base: Base[], how: OnConflict = 'ask') => {
     let n = 0;
-    return planPull(notes, remote, names, base, how, () => `new${++n}`, 99);
+    return planPull(notes, remote, names, base, how, () => `new${++n}`, 99, 'GitHub');
   };
   const a = note('a');
   const edited = note('a', { body: 'Mine', edited: 20 });
@@ -90,7 +90,7 @@ describe('notes on both sides', () => {
     expect(planPush([edited], plan.base, [name(theirs)], new Set(['a']))).toEqual({ write: [], drop: [], names: [name(theirs)] });
     // Keeping mine only changes what counts as the base.
     expect(planPush([edited], [baseOf(plan.conflicts[0]!)], [name(theirs)], new Set()).write).toEqual([edited]);
-    expect(copyOf(plan.conflicts[0]!, ['a.md'], () => 'c')).toMatchObject({ id: 'c', title: 'a (from GitHub)', file: 'a-from-github.md', body: 'Theirs' });
+    expect(copyOf(plan.conflicts[0]!, ['a.md'], () => 'c', 'GitHub')).toMatchObject({ id: 'c', title: 'a (from GitHub)', file: 'a-from-github.md', body: 'Theirs' });
   });
   it('can keep the newest or both without asking', () => {
     const args = [[remoteOf(theirs, 'a2')], [name(theirs)], [pair(a)]] as const;

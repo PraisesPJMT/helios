@@ -4,7 +4,7 @@ A calm new tab with your day, your tools and your notes. Helios is a browser ext
 
 **Early days:** so far it has the clock, the day arc, themes that switch between day and night, search, bookmarks, AI links, quotes, notes, tasks, a calendar with reminders, and focus sessions, timers and alarms.
 
-Your work stays on your computer. In Chrome, Helios can also keep it in a folder you choose, with notes as plain Markdown files. If you want it on another computer too, it can sync with a private GitHub repository of yours, encrypted if you like.
+Your work stays on your computer. In Chrome, Helios can also keep it in a folder you choose, with notes as plain Markdown files. Browsers that share that folder keep the same notes, lists and settings. If you want it on another computer too, it can sync with a private GitHub repository of yours or a Google Drive folder, encrypted if you like.
 
 ## Run it
 
@@ -35,6 +35,24 @@ WXT_GITHUB_APP=helios-yourname
 ```
 
 7. Start Helios again and open **Settings → Storage and sync → Connect GitHub**.
+
+## Google Drive sync
+
+Signing in goes through a Google client that you register once. Helios asks only for the `drive.file` scope, so it sees only the files it made.
+
+1. Open the [Google Cloud console](https://console.cloud.google.com/), make a project, and turn on the **Google Drive API** for it.
+2. Under **Google Auth Platform**, fill in the consent screen. Add `.../auth/drive.file` under **Data access**, and yourself under **Audience → Test users** while it is in testing.
+3. Under **Clients**, create a client of type **Web application**. It needs no secret.
+4. Under **Authorised redirect URIs**, add the address the browser gives Helios. **Settings → Storage and sync** shows it on the Google Drive card while no client is set. It looks like `https://<id>.chromiumapp.org/` in Chrome and `https://<id>.extensions.allizom.org/` in Firefox. Chrome's changes if the extension's folder changes, so add each one you use.
+5. Put the Client ID in `.env`:
+
+```sh
+WXT_GOOGLE_CLIENT_ID=1234...apps.googleusercontent.com
+```
+
+6. Start Helios again and open **Settings → Storage and sync → Connect Google Drive**.
+
+Google signs Helios out after an hour and Helios signs in again by itself, without a window, while you stay signed in to Google in that browser.
 
 ## Check it
 
