@@ -13,11 +13,32 @@ export const PAIRS = {
 export type DayTheme = (typeof PAIRS)[keyof typeof PAIRS]['day'];
 export type NightTheme = (typeof PAIRS)[keyof typeof PAIRS]['night'];
 
+export const DAY_THEMES: Record<DayTheme, string> = {
+  daylight: 'Cool and clear',
+  dawn: 'Warm pink',
+  meadow: 'Soft green',
+  paper: 'Pure white, strongest contrast',
+  stone: 'Neutral grey',
+};
+export const NIGHT_THEMES: Record<NightTheme, string> = {
+  midnight: 'Deep blue',
+  dusk: 'Violet',
+  forest: 'Deep green',
+  eclipse: 'True black, strongest contrast',
+  graphite: 'Neutral grey',
+};
+
 export interface Appearance {
-  /** Stored separately, not as a pair id, so people can mix their own pair. */
+  /** A pair that follows the schedule, or one theme that stays on day and night. */
+  mode: 'pair' | 'light' | 'dark';
+  /** The single themes. Null until one is picked, which means the one from the pair. */
+  light: DayTheme | null;
+  dark: NightTheme | null;
+  /** The pair. Stored as two themes, not as a pair id, so people can mix their own. */
   day: DayTheme;
   night: NightTheme;
-  schedule: 'sun' | 'times' | 'system' | 'day' | 'night';
+  /** Only used by a pair. */
+  schedule: 'sun' | 'times' | 'system';
   dayStart: string;
   nightStart: string;
   accent: 'sun' | 'indigo' | 'rose' | 'sky' | 'mint' | 'mono';
@@ -26,6 +47,9 @@ export interface Appearance {
 }
 
 export const DEFAULT_APPEARANCE: Appearance = {
+  mode: 'pair',
+  light: null,
+  dark: null,
   day: 'daylight',
   night: 'midnight',
   schedule: 'times',
@@ -59,12 +83,9 @@ export function dayTimes(a: Appearance, now: Date, place: Place | null): { day: 
   return { day: minutes(a.dayStart), night: minutes(a.nightStart) };
 }
 
+/** Whether a pair shows its day theme. */
 export function isDay(a: Appearance, now: Date, systemDark: boolean, place: Place | null = null): boolean {
   switch (a.schedule) {
-    case 'day':
-      return true;
-    case 'night':
-      return false;
     case 'system':
       return !systemDark;
     case 'sun':
@@ -82,15 +103,29 @@ export function dayArc(a: Appearance, now: Date, place: Place | null = null) {
   const sunUp = isWithin(n, day, night);
   const [from, to] = sunUp ? [day, night] : [night, day];
   const wrap = (x: number) => (x + 1440) % 1440;
-  return { sunUp, from, to, progress: wrap(n - from) / (wrap(to - from) || 1440) };
+  const length = wrap(to - from) || 1440;
+  return { sunUp, from, to, length, progress: wrap(n - from) / length };
 }
 
-export const appearanceStore = createStore('helios:appearance', DEFAULT_APPEARANCE);
+/** "Always day" and "Always night" used to be schedules. They are now a single theme. */
+export function migrateAppearance(saved: object): object {
+  const { schedule, ...rest } = saved as { schedule?: string; day?: DayTheme; night?: NightTheme };
+  if (schedule === 'day') return { ...rest, mode: 'light', light: rest.day ?? DEFAULT_APPEARANCE.day };
+  if (schedule === 'night') return { ...rest, mode: 'dark', dark: rest.night ?? DEFAULT_APPEARANCE.night };
+  return saved;
+}
+
+export const appearanceStore = createStore('helios:appearance', DEFAULT_APPEARANCE, migrateAppearance);
+
+export const lightTheme = (a: Appearance) => a.light ?? a.day;
+export const darkTheme = (a: Appearance) => a.dark ?? a.night;
 
 /** Kept apart from the appearance, which will be synced. The location must stay on this computer. */
 export const placeStore = createStore<{ place: Place | null }>('helios:place', { place: null });
 
 export function activeTheme(a: Appearance, now: Date, systemDark: boolean, place: Place | null) {
+  if (a.mode === 'light') return lightTheme(a);
+  if (a.mode === 'dark') return darkTheme(a);
   return isDay(a, now, systemDark, place) ? a.day : a.night;
 }
 

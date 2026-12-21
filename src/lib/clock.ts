@@ -18,6 +18,16 @@ export const ANALOG_FACES = {
   rings: { name: 'Rings', detail: 'Fills as time passes' },
 } as const;
 
+export const ARC_STYLES = {
+  arc: { name: 'Arc', detail: 'Rises and sets' },
+  band: { name: 'Band', detail: 'Fills like a gauge' },
+  hours: { name: 'Hours', detail: 'A mark every 15 min' },
+  wave: { name: 'Wave', detail: 'Day above, night below' },
+  loop: { name: 'Loop', detail: 'All 24 hours' },
+  line: { name: 'Line', detail: 'A flat timeline' },
+} as const;
+
+export type ArcStyle = keyof typeof ARC_STYLES;
 export type DigitalFace = keyof typeof DIGITAL_FACES;
 export type AnalogFace = keyof typeof ANALOG_FACES;
 
@@ -34,6 +44,11 @@ export interface ClockSettings {
   date: boolean;
   hour24: boolean;
   dayArc: boolean;
+  arcStyle: ArcStyle;
+  /** Sunrise and sunset times written on the arc. */
+  arcTimes: boolean;
+  /** The moon travels the arc by night. When off, the arc is empty until sunrise. */
+  arcNight: boolean;
 }
 
 export const DEFAULT_CLOCK: ClockSettings = {
@@ -46,6 +61,9 @@ export const DEFAULT_CLOCK: ClockSettings = {
   date: true,
   hour24: true,
   dayArc: true,
+  arcStyle: 'arc',
+  arcTimes: true,
+  arcNight: true,
 };
 
 export const clockStore = createStore('helios:clock', DEFAULT_CLOCK);

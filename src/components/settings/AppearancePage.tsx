@@ -1,7 +1,8 @@
 import { CircleCheck, Moon, Plus, Sun } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import {
-  type Appearance, appearanceStore, type DayTheme, dayTimes, findPlace, type NightTheme, PAIRS, placeStore,
+  type Appearance, appearanceStore, darkTheme, DAY_THEMES, type DayTheme, dayTimes, findPlace, lightTheme, NIGHT_THEMES,
+  type NightTheme, PAIRS, placeStore,
 } from '@/lib/appearance';
 import { clockStore } from '@/lib/clock';
 import { formatMinutes } from '@/lib/time';
@@ -19,6 +20,8 @@ const DENSITY = {
   spacious: { name: 'Spacious', gap: 'gap-[11px]' },
 };
 
+const THEME_GRID = 'grid grid-cols-[repeat(auto-fit,minmax(270px,1fr))] gap-x-[18px] gap-y-3.5';
+
 const entries = <K extends string, V>(o: Record<K, V>) => Object.entries(o) as [K, V][];
 export const themeName = (theme: string) => theme[0]!.toUpperCase() + theme.slice(1);
 
@@ -27,43 +30,56 @@ export function AppearancePage() {
   const { set } = appearanceStore;
   const [dialog, setDialog] = useState<'mix' | 'times' | null>(null);
   const theme = useTheme();
-  const { day, night, accent, roundness, density } = appearance;
+  const { mode, day, night, accent, roundness, density } = appearance;
   const mixed = !Object.values(PAIRS).some((p) => p.day === day && p.night === night);
 
   return (
     <SettingsPage title="Appearance" action={<Button disabled title="Not built yet">Wallpaper</Button>}>
-      <Section title="Day and night pair">
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(270px,1fr))] gap-x-[18px] gap-y-3.5">
-          {entries(PAIRS).map(([id, pair]) => (
-            <PairCard
-              key={id}
-              name={pair.name}
-              detail={`${themeName(pair.day)} and ${themeName(pair.night)}`}
-              selected={pair.day === day && pair.night === night}
-              onClick={() => set({ day: pair.day, night: pair.night })}
-            >
-              <Halves day={pair.day} night={pair.night} />
-            </PairCard>
-          ))}
-          <PairCard
-            name="Mix your own"
-            detail={mixed ? `${themeName(day)} and ${themeName(night)}` : undefined}
-            selected={mixed}
-            onClick={() => setDialog('mix')}
-          >
-            {mixed ? (
-              <Halves day={day} night={night} />
-            ) : (
-              <span className="text-secondary flex flex-1 flex-col items-center justify-center gap-2 text-sm/[1.4] font-medium">
-                <Plus size={22} />
-                Pick any two themes
-              </span>
-            )}
-          </PairCard>
+      <Section title="Theme">
+        <div className="flex flex-wrap gap-2">
+          <Chip selected={mode === 'pair'} onClick={() => set({ mode: 'pair' })}>Day and night pair</Chip>
+          <Chip selected={mode === 'light'} onClick={() => set({ mode: 'light' })}>One light theme</Chip>
+          <Chip selected={mode === 'dark'} onClick={() => set({ mode: 'dark' })}>One dark theme</Chip>
         </div>
+        {mode === 'light' && (
+          <SingleThemes themes={DAY_THEMES} value={lightTheme(appearance)} onChange={(light) => set({ light })} />
+        )}
+        {mode === 'dark' && (
+          <SingleThemes themes={NIGHT_THEMES} value={darkTheme(appearance)} onChange={(dark) => set({ dark })} />
+        )}
+        {mode === 'pair' && (
+          <div className={THEME_GRID}>
+            {entries(PAIRS).map(([id, pair]) => (
+              <ThemeCard
+                key={id}
+                name={pair.name}
+                detail={`${themeName(pair.day)} and ${themeName(pair.night)}`}
+                selected={pair.day === day && pair.night === night}
+                onClick={() => set({ day: pair.day, night: pair.night })}
+              >
+                <Halves day={pair.day} night={pair.night} />
+              </ThemeCard>
+            ))}
+            <ThemeCard
+              name="Mix your own"
+              detail={mixed ? `${themeName(day)} and ${themeName(night)}` : undefined}
+              selected={mixed}
+              onClick={() => setDialog('mix')}
+            >
+              {mixed ? (
+                <Halves day={day} night={night} />
+              ) : (
+                <span className="text-secondary flex flex-1 flex-col items-center justify-center gap-2 text-sm/[1.4] font-medium">
+                  <Plus size={22} />
+                  Pick any two themes
+                </span>
+              )}
+            </ThemeCard>
+          </div>
+        )}
       </Section>
 
-      <Schedule appearance={appearance} onSetTimes={() => setDialog('times')} />
+      {mode === 'pair' && <Schedule appearance={appearance} onSetTimes={() => setDialog('times')} />}
 
       <div className="flex flex-wrap gap-x-9 gap-y-[18px]">
         <Section title="Accent">
@@ -167,8 +183,6 @@ function Schedule({ appearance, onSetTimes }: { appearance: Appearance; onSetTim
           : `Today: day from ${at(day)}, night from ${at(night)}. Location stays on this computer.`,
     system: 'Day or night, whichever this computer is set to.',
     times: `Day from ${at(day)}, night from ${at(night)}.`,
-    day: `Stays on ${themeName(appearance.day)}.`,
-    night: `Stays on ${themeName(appearance.night)}.`,
   }[schedule];
 
   return (
@@ -178,8 +192,6 @@ function Schedule({ appearance, onSetTimes }: { appearance: Appearance; onSetTim
         <Chip selected={schedule === 'sun'} onClick={followSun}>Sunrise to sunset</Chip>
         <Chip selected={schedule === 'system'} onClick={() => choose('system')}>Follow this computer</Chip>
         <Chip selected={schedule === 'times'} aria-haspopup="dialog" onClick={onSetTimes}>Set times</Chip>
-        <Chip selected={schedule === 'day'} onClick={() => choose('day')}>Always day</Chip>
-        <Chip selected={schedule === 'night'} onClick={() => choose('night')}>Always night</Chip>
       </div>
       <p role="status" className={`text-[13px]/[1.4] font-medium ${search === 'failed' ? 'text-danger' : 'text-tertiary'}`}>
         {search === 'finding'
@@ -192,7 +204,7 @@ function Schedule({ appearance, onSetTimes }: { appearance: Appearance; onSetTim
   );
 }
 
-interface PairCardProps {
+interface ThemeCardProps {
   name: string;
   detail?: string;
   selected: boolean;
@@ -200,7 +212,7 @@ interface PairCardProps {
   children: ReactNode;
 }
 
-function PairCard({ name, detail, selected, onClick, children }: PairCardProps) {
+function ThemeCard({ name, detail, selected, onClick, children }: ThemeCardProps) {
   return (
     <button type="button" aria-pressed={selected} onClick={onClick} className="group flex cursor-pointer flex-col gap-2 text-left">
       <span
@@ -222,22 +234,55 @@ function PairCard({ name, detail, selected, onClick, children }: PairCardProps) 
 }
 
 function Halves({ day, night }: { day: DayTheme; night: NightTheme }) {
-  return [day, night].map((theme) => (
-    <span key={theme} data-theme={theme} className="bg-canvas flex flex-1 flex-col gap-[9px] p-3.5">
-      {theme === day ? <Sun size={18} className="text-accent" /> : <Moon size={18} className="text-accent" />}
+  return (
+    <>
+      <Preview theme={day} />
+      <Preview theme={night} />
+    </>
+  );
+}
+
+function Preview({ theme, wide }: { theme: DayTheme | NightTheme; wide?: boolean }) {
+  const Icon = theme in DAY_THEMES ? Sun : Moon;
+  return (
+    <span data-theme={theme} className="bg-canvas flex flex-1 flex-col gap-[9px] p-3.5">
+      <Icon size={18} className="text-accent" />
       <span className="bg-surface border-subtle flex flex-col gap-1.5 rounded-lg border p-2.5">
-        <i className="h-1.5 w-[80%] rounded-[3px] bg-primary" />
-        <i className="h-1.5 w-[58%] rounded-[3px] bg-tertiary" />
+        <i className={`bg-primary h-1.5 rounded-[3px] ${wide ? 'w-[65%]' : 'w-[80%]'}`} />
+        <i className={`bg-tertiary h-1.5 rounded-[3px] ${wide ? 'w-[45%]' : 'w-[58%]'}`} />
       </span>
       <i className="bg-accent h-2.5 w-11 rounded-[5px]" />
     </span>
-  ));
+  );
+}
+
+interface SingleThemesProps<T extends DayTheme | NightTheme> {
+  themes: Record<T, string>;
+  value: T;
+  onChange: (theme: T) => void;
+}
+
+function SingleThemes<T extends DayTheme | NightTheme>({ themes, value, onChange }: SingleThemesProps<T>) {
+  return (
+    <>
+      <div className={THEME_GRID}>
+        {entries(themes).map(([theme, detail]) => (
+          <ThemeCard key={theme} name={themeName(theme)} detail={detail} selected={theme === value} onClick={() => onChange(theme)}>
+            <Preview theme={theme} wide />
+          </ThemeCard>
+        ))}
+      </div>
+      <p className="text-tertiary text-[13px]/[1.4] font-medium">
+        {themeName(value)} stays on day and night. Choose Day and night pair to switch automatically.
+      </p>
+    </>
+  );
 }
 
 const sampleBox = (selected: boolean) =>
   selected ? 'bg-accent-soft border-2 border-accent' : 'bg-surface border border-strong';
 
-function Sample({ name, selected, onClick, children }: Omit<PairCardProps, 'detail'>) {
+function Sample({ name, selected, onClick, children }: Omit<ThemeCardProps, 'detail'>) {
   return (
     <button
       type="button"

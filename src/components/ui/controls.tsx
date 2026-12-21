@@ -38,6 +38,18 @@ export function Card({ title, children }: { title: string; children: ReactNode }
   );
 }
 
+export function Toggle({ checked, onChange }: { checked: boolean; onChange: (checked: boolean) => void }) {
+  return (
+    <input
+      type="checkbox"
+      role="switch"
+      checked={checked}
+      onChange={(e) => onChange(e.target.checked)}
+      className="bg-strong before:bg-surface checked:bg-accent checked:before:bg-accent-contrast h-6 w-[42px] shrink-0 cursor-pointer appearance-none rounded-full p-[3px] transition-colors before:block before:size-[18px] before:rounded-full before:transition-transform checked:before:translate-x-[18px]"
+    />
+  );
+}
+
 interface SettingRowProps {
   title: string;
   detail: string;
@@ -52,13 +64,7 @@ export function SettingRow({ title, detail, checked, onChange }: SettingRowProps
         <span className="text-sm/[1.4]">{title}</span>
         <span className="text-tertiary text-[13px]/[1.4]">{detail}</span>
       </span>
-      <input
-        type="checkbox"
-        role="switch"
-        checked={checked}
-        onChange={(e) => onChange(e.target.checked)}
-        className="bg-strong before:bg-surface checked:bg-accent checked:before:bg-accent-contrast h-6 w-[42px] shrink-0 cursor-pointer appearance-none rounded-full p-[3px] transition-colors before:block before:size-[18px] before:rounded-full before:transition-transform checked:before:translate-x-[18px]"
-      />
+      <Toggle checked={checked} onChange={onChange} />
     </label>
   );
 }

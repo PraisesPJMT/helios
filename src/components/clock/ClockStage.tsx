@@ -1,0 +1,94 @@
+import { appearanceStore, dayArc, dayTimes, placeStore } from '@/lib/appearance';
+import type { ArcStyle, ClockSettings } from '@/lib/clock';
+import { formatMinutes } from '@/lib/time';
+import { Fit } from '../ui/Fit';
+import { AnalogClock } from './AnalogClock';
+import { DayArc } from './DayArc';
+import { DateLine, DigitalClock } from './DigitalClock';
+
+// The room each style leaves for the clock, in the arc's 1000 x 360 frame.
+// Any face that is larger, such as Flip with seconds, is scaled down to fit.
+const ROOM: Record<ArcStyle, { width: number; top: number; bottom: number }> = {
+  arc: { width: 560, top: 66, bottom: 312 },
+  band: { width: 560, top: 66, bottom: 312 },
+  hours: { width: 540, top: 66, bottom: 312 },
+  wave: { width: 380, top: 66, bottom: 312 },
+  loop: { width: 560, top: 66, bottom: 312 },
+  line: { width: 700, top: 44, bottom: 290 },
+};
+// Without an arc the clock moves down, to sit midway between the top bar and the search bar.
+const NO_ARC = { width: 800, top: 138, bottom: 380 };
+
+interface Props {
+  clock: ClockSettings;
+  now: Date;
+  /** Small previews leave the times out, as they would be too small to read. */
+  preview?: boolean;
+}
+
+/** The clock with the day arc around it, as wide as its container. */
+export function ClockStage({ clock, now, preview }: Props) {
+  const { arcStyle, dayArc: hasArc } = clock;
+  const room = hasArc ? ROOM[arcStyle] : NO_ARC;
+  // On Loop every face sits a little higher, to clear the moon when it passes below.
+  const side = `${(1000 - room.width) / 20}%`;
+  return (
+    <div className="relative aspect-[1000/360] w-full">
+      {hasArc && <Arc clock={clock} now={now} showTimes={clock.arcTimes && !preview} />}
+      <Fit
+        align={hasArc ? 'bottom' : 'center'}
+        designWidth={room.width}
+        style={{
+          position: 'absolute',
+          left: side,
+          right: side,
+          top: `${room.top / 3.6}%`,
+          bottom: `${(360 - room.bottom) / 3.6}%`,
+        }}
+      >
+        {clock.kind === 'digital' ? (
+          <div className={hasArc && (clock.digital === 'classic' || arcStyle === 'loop') ? 'pb-3.5' : ''}>
+            <DigitalClock face={clock.digital} now={now} settings={clock} />
+          </div>
+        ) : (
+          <div className={`flex flex-col items-center gap-[15px] ${!hasArc ? '' : arcStyle === 'loop' ? 'pb-3.5' : 'pb-2'}`}>
+            <AnalogClock face={clock.analog} now={now} settings={clock} className="size-[185px]" />
+            {clock.date && <DateLine now={now} />}
+          </div>
+        )}
+      </Fit>
+    </div>
+  );
+}
+
+function Arc({ clock, now, showTimes }: { clock: ClockSettings; now: Date; showTimes: boolean }) {
+  const appearance = appearanceStore.use();
+  const { place } = placeStore.use();
+  const { day, night } = dayTimes(appearance, now, place);
+  const current = dayArc(appearance, now, place);
+  // With the night turned off, the arc waits empty for the next day.
+  const arc = current.sunUp || clock.arcNight
+    ? { ...current, start: current.from }
+    : { sunUp: true, start: day, length: 1440 - current.length, progress: null };
+
+  // Only real sun times are called sunrise and sunset.
+  const real = appearance.schedule === 'sun' && place;
+  // Near the poles there may be no sunrise or sunset to show.
+  const labels = showTimes && !(real && (night - day) % 1440 === 0)
+    ? {
+        sunrise: formatMinutes(day, clock.hour24) + (real ? ' sunrise' : ''),
+        sunset: formatMinutes(night, clock.hour24) + (real ? ' sunset' : ''),
+      }
+    : undefined;
+
+  return (
+    <DayArc
+      style={clock.arcStyle}
+      progress={arc.progress}
+      sunUp={arc.sunUp}
+      start={arc.start}
+      length={arc.length || 1440}
+      labels={labels}
+    />
+  );
+}

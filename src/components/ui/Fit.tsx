@@ -1,34 +1,39 @@
-import { type ReactNode, useLayoutEffect, useRef } from 'react';
+import { type CSSProperties, type ReactNode, useLayoutEffect, useRef } from 'react';
 
 interface Props {
-  /** Must give the box a size. */
-  className: string;
+  /** The box must be given a size, by class or style. */
+  className?: string;
+  style?: CSSProperties;
+  /** The box's width in the design. A smaller box shrinks its content in proportion, even if it would fit. */
+  designWidth?: number;
   /** Which edge the content sits on once scaled. */
   align?: 'center' | 'bottom';
   children: ReactNode;
 }
 
 /** Shrinks its content to fit the box, never enlarging it. */
-export function Fit({ className, align = 'center', children }: Props) {
+export function Fit({ className = '', style, designWidth, align = 'center', children }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
 
+  // After every render, so new content is never painted at the old size. The observer
+  // covers what happens in between: the window resizing and fonts loading.
   useLayoutEffect(() => {
     const b = box.current!;
     const c = content.current!;
     const fit = () => {
-      const scale = Math.min(1, b.clientWidth / c.offsetWidth, b.clientHeight / c.offsetHeight);
-      c.style.scale = String(scale);
+      const most = designWidth ? b.clientWidth / designWidth : 1;
+      c.style.scale = String(Math.min(1, most, b.clientWidth / c.offsetWidth, b.clientHeight / c.offsetHeight));
     };
     fit();
     const observer = new ResizeObserver(fit);
     observer.observe(b);
     observer.observe(c);
     return () => observer.disconnect();
-  }, []);
+  });
 
   return (
-    <div ref={box} className={`relative ${className}`}>
+    <div ref={box} style={style} className={`relative ${className}`}>
       <div
         ref={content}
         className={`absolute left-1/2 w-max -translate-x-1/2 ${

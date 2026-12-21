@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type Appearance, dayArc, dayTimes, DEFAULT_APPEARANCE as base, isDay } from './appearance';
+import { activeTheme, type Appearance, dayArc, dayTimes, migrateAppearance, DEFAULT_APPEARANCE as base, isDay } from './appearance';
 
 const at = (h: number, m = 0) => new Date(2026, 11, 21, h, m);
 
@@ -17,10 +17,47 @@ describe('isDay', () => {
     expect(isDay(late, at(3), false)).toBe(false);
   });
 
-  it('follows the computer or stays fixed', () => {
+  it('follows the computer', () => {
     expect(isDay({ ...base, schedule: 'system' }, at(12), true)).toBe(false);
-    expect(isDay({ ...base, schedule: 'day' }, at(23), true)).toBe(true);
-    expect(isDay({ ...base, schedule: 'night' }, at(12), false)).toBe(false);
+    expect(isDay({ ...base, schedule: 'system' }, at(23), false)).toBe(true);
+  });
+});
+
+describe('activeTheme', () => {
+  const theme = (a: Partial<Appearance>, h: number) => activeTheme({ ...base, ...a }, at(h), false, null);
+
+  it('switches a pair by the schedule', () => {
+    expect(theme({ day: 'dawn', night: 'forest' }, 12)).toBe('dawn');
+    expect(theme({ day: 'dawn', night: 'forest' }, 23)).toBe('forest');
+  });
+
+  it('keeps a single theme on day and night, whatever the schedule', () => {
+    for (const hour of [12, 23]) {
+      expect(theme({ mode: 'light', light: 'paper' }, hour)).toBe('paper');
+      expect(theme({ mode: 'dark', dark: 'eclipse', schedule: 'system' }, hour)).toBe('eclipse');
+    }
+  });
+
+  it('starts a single theme from the pair', () => {
+    expect(theme({ mode: 'light', day: 'dawn' }, 23)).toBe('dawn');
+    expect(theme({ mode: 'dark', night: 'dusk' }, 12)).toBe('dusk');
+  });
+});
+
+describe('migrateAppearance', () => {
+  const load = (saved: object): Appearance => ({ ...base, ...migrateAppearance(saved) });
+
+  it('turns "Always day" and "Always night" into the matching single theme', () => {
+    expect(load({ schedule: 'day', day: 'meadow', night: 'dusk', accent: 'rose' })).toEqual({
+      ...base, mode: 'light', light: 'meadow', day: 'meadow', night: 'dusk', accent: 'rose',
+    });
+    expect(load({ schedule: 'night', night: 'forest' })).toEqual({ ...base, mode: 'dark', dark: 'forest', night: 'forest' });
+    expect(load({ schedule: 'night' })).toMatchObject({ mode: 'dark', dark: 'midnight', schedule: 'times' });
+  });
+
+  it('leaves everything else alone', () => {
+    expect(load({})).toEqual(base);
+    expect(load({ schedule: 'sun', day: 'dawn' })).toEqual({ ...base, schedule: 'sun', day: 'dawn' });
   });
 });
 
