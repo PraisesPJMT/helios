@@ -1,17 +1,19 @@
-import { Link } from '@tanstack/react-router';
-import { Calendar, Lightbulb, ListChecks, NotebookPen, Settings, Sun, Terminal, Timer } from 'lucide-react';
+import { Link, type LinkProps } from '@tanstack/react-router';
+import { Calendar, Lightbulb, ListChecks, type LucideIcon, NotebookPen, Settings, Sun, Terminal, Timer } from 'lucide-react';
 
 const TILE = 'rounded-tile grid size-11 shrink-0 place-items-center border border-transparent text-secondary';
 
-// Same order as the dock on Home. Turn each one into a Link when its tool is built.
-const TOOLS = [
-  ['Calendar', Calendar],
+const ACTIVE = { className: '!bg-accent-soft !border-accent !text-accent' };
+
+// Same order as the dock on Home. A tool without a `to` is designed but not built.
+const TOOLS: [name: string, icon: LucideIcon, to?: LinkProps['to']][] = [
+  ['Calendar', Calendar, '/calendar'],
   ['Notes', NotebookPen],
   ['Ideas', Lightbulb],
   ['Tasks', ListChecks],
   ['Timer and alarms', Timer],
   ['Developer desk', Terminal],
-] as const;
+];
 
 export function AppRail() {
   return (
@@ -23,17 +25,23 @@ export function AppRail() {
         <Sun size={20} />
       </Link>
       <hr className="border-subtle w-6 shrink-0" />
-      {TOOLS.map(([name, Icon]) => (
-        <span key={name} role="img" aria-label={`${name}, not built yet`} title={`${name}: not built yet`} className={`${TILE} opacity-40`}>
-          <Icon size={20} />
-        </span>
-      ))}
+      {TOOLS.map(([name, Icon, to]) =>
+        to ? (
+          <Link key={name} to={to} aria-label={name} title={name} className={`${TILE} hover:text-primary`} activeProps={ACTIVE}>
+            <Icon size={20} />
+          </Link>
+        ) : (
+          <span key={name} role="img" aria-label={`${name}, not built yet`} title={`${name}: not built yet`} className={`${TILE} opacity-40`}>
+            <Icon size={20} />
+          </span>
+        ),
+      )}
       <Link
         to="/settings"
         aria-label="Settings"
         title="Settings"
         className={`${TILE} hover:text-primary mt-auto`}
-        activeProps={{ className: '!bg-accent-soft !border-accent !text-accent' }}
+        activeProps={ACTIVE}
       >
         <Settings size={20} />
       </Link>

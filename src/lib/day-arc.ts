@@ -72,3 +72,41 @@ export function hourMarks(start: number, length: number): Mark[] {
   }
   return marks;
 }
+
+export interface ArcEvent {
+  text: string;
+  /** Where on the arc, as for the sun. */
+  progress: number;
+}
+
+export interface ArcMark extends Point {
+  text: string;
+  /** Left out when it would run into another label. The marker stays. */
+  label?: Point & { anchor: 'start' | 'middle' | 'end' };
+}
+
+/** Places events on the arc, with each label on the outside of the curve, away from the clock. */
+export function eventMarks(style: ArcStyle, events: ArcEvent[], sunUp: boolean): ArcMark[] {
+  const taken: { left: number; right: number; y: number }[] = [];
+  return events.map(({ text, progress }) => {
+    const { x, y } = sunPoint(style, progress, sunUp);
+    const below = !sunUp && (style === 'wave' || style === 'loop');
+    // The wave is narrow, so a label above the top would run into the sun. It goes beside the marker,
+    // and higher near the top, to leave room for the next one.
+    const [left, right] = style === 'wave' ? [450, 450] : [400, 560];
+    const side = x < left ? 'end' : x > right ? 'start' : 'middle';
+    const label: ArcMark['label'] =
+      style === 'line'
+        ? { x, y: y + 36, anchor: 'middle' }
+        : side === 'middle'
+          ? { x, y: below ? y + 28 : y - 17, anchor: side }
+          : { x: x + (side === 'start' ? 14 : -14), y: below ? y + 18 : y - (style === 'wave' && y < 50 ? 25 : 7), anchor: side };
+    // About 7 units a letter at this size.
+    const width = text.length * 7;
+    const from = label.x - (label.anchor === 'end' ? width : label.anchor === 'middle' ? width / 2 : 0);
+    const box = { left: from, right: from + width, y: label.y };
+    if (taken.some((t) => box.left < t.right + 10 && box.right > t.left - 10 && Math.abs(box.y - t.y) < 18)) return { x, y, text };
+    taken.push(box);
+    return { x, y, text, label };
+  });
+}

@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router';
 import { CircleCheck } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { appearanceStore, dayTimes, placeStore } from '@/lib/appearance';
+import { calendarOptions } from '@/lib/calendar';
 import {
   ANALOG_FACES, type AnalogFace, ARC_STYLES, type ArcStyle, type ClockSettings, clockStore, DIGITAL_FACES, type DigitalFace,
 } from '@/lib/clock';
@@ -110,6 +111,7 @@ function DayArcTab({ clock, now, row }: DayArcTabProps) {
   const appearance = appearanceStore.use();
   const { place } = placeStore.use();
   const { day, night } = dayTimes(appearance, now, place);
+  const { onArc } = calendarOptions.use();
   return (
     <>
       <fieldset disabled={!clock.dayArc} className={`${GRID} min-w-0 gap-4 disabled:opacity-45`}>
@@ -132,6 +134,12 @@ function DayArcTab({ clock, now, row }: DayArcTabProps) {
       {clock.dayArc ? (
         <div className={`${GRID} gap-5`}>
           <Card title="Show on it">
+            <SettingRow
+              title="Events"
+              detail="Up to three at a time"
+              checked={onArc}
+              onChange={(on) => calendarOptions.set({ onArc: on })}
+            />
             {row(
               'arcTimes',
               'Sunrise and sunset times',

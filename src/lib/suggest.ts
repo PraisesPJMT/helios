@@ -12,7 +12,7 @@ const SERVICES: Record<string, string> = {
   wikipedia: 'https://en.wikipedia.org/w/api.php?action=opensearch&format=json&origin=*&limit=6&search=%s',
 };
 
-// Wikipedia lets every page read its answers, so it needs no permission. Keep in step with wxt.config.ts.
+// Wikipedia lets every page read its answers, so it needs no permission.
 const origins = ['https://suggestqueries.google.com/*', 'https://duckduckgo.com/*'];
 
 /** Asks the browser for permission. Call it straight from a click. */

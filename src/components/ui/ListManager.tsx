@@ -18,6 +18,8 @@ interface Props<T extends Item> {
   items: T[];
   row: (item: T, index: number) => Row;
   onEdit: (item: T) => void;
+  /** For a list whose items own other things. Otherwise the item alone is removed. */
+  onRemove?: (items: T[], item: T) => void;
 }
 
 interface Drag {
@@ -33,7 +35,7 @@ const GAP = 6;
 const ICON_BUTTON = 'rounded-tile text-secondary hover:text-primary grid size-[34px] shrink-0 cursor-pointer place-items-center';
 
 /** The list every managed list uses: drag or Alt + up and down to reorder, edit, and remove with Undo. */
-export function ListManager<T extends Item>({ list, items, row, onEdit }: Props<T>) {
+export function ListManager<T extends Item>({ list, items, row, onEdit, onRemove: removeItem }: Props<T>) {
   const ref = useRef<HTMLUListElement>(null);
   const start = useRef({ y: 0, scroll: 0 });
   const [drag, setDrag] = useState<Drag | null>(null);
@@ -80,7 +82,8 @@ export function ListManager<T extends Item>({ list, items, row, onEdit }: Props<
   };
 
   const onRemove = (item: T, name: string, index: number) => {
-    removeWithUndo(list, items, item, name);
+    if (removeItem) removeItem(items, item);
+    else removeWithUndo(list, items, item, name);
     // Keep the keyboard's place: the next row, or the one before if this was the last.
     requestAnimationFrame(() => {
       const rows = ref.current?.querySelectorAll<HTMLElement>('[data-remove]');

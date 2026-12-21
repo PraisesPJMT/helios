@@ -9,6 +9,12 @@ type Props = Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'> &
   onChange: (value: string) => void;
 };
 
+/** The look of every text box. */
+export const inputClass = (error: boolean) =>
+  `bg-surface rounded-control h-control placeholder:text-tertiary border px-3.5 text-[15px] outline-none focus:inset-ring ${
+    error ? 'border-danger inset-ring-danger inset-ring' : 'border-strong focus:border-accent focus:inset-ring-accent'
+  }`;
+
 export function Field({ label, help, error, onChange, ...input }: Props) {
   const id = useId();
   const note = error || help;
@@ -23,9 +29,7 @@ export function Field({ label, help, error, onChange, ...input }: Props) {
         aria-invalid={!!error}
         aria-describedby={note ? `${id}-note` : undefined}
         onChange={(e) => onChange(e.target.value)}
-        className={`bg-surface rounded-control h-control placeholder:text-tertiary border px-3.5 text-[15px] outline-none focus:inset-ring ${
-          error ? 'border-danger inset-ring-danger inset-ring' : 'border-strong focus:border-accent focus:inset-ring-accent'
-        }`}
+        className={inputClass(!!error)}
       />
       {note && (
         <p id={`${id}-note`} role={error ? 'alert' : undefined} className={`text-[13px]/[1.4] font-medium ${error ? 'text-danger' : 'text-tertiary'}`}>

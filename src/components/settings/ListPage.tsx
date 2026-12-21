@@ -15,13 +15,17 @@ interface Props<T extends Item> {
   row: (item: T, index: number) => Row;
   empty: { icon: LucideIcon; title: string; detail: string; action: string };
   dialog: (props: { item?: T; items: T[]; onRemove?: () => void; onClose: () => void }) => ReactNode;
+  /** Shown above the list. */
+  before?: ReactNode;
+  /** Replaces plain removal, for items that own other things. */
+  onRemove?: (items: T[], item: T) => void;
   /** Shown under the list. */
   note?: ReactNode;
   options: ReactNode;
 }
 
 /** A settings page for one managed list, with its options beside it. */
-export function ListPage<T extends Item>({ title, add, list, row, empty, dialog, note, options }: Props<T>) {
+export function ListPage<T extends Item>({ title, add, list, row, empty, dialog, before, onRemove, note, options }: Props<T>) {
   const { items, failed } = list.use();
   const [editing, setEditing] = useState<T | 'new' | null>(null);
   const item = editing === 'new' || !editing ? undefined : editing;
@@ -30,6 +34,7 @@ export function ListPage<T extends Item>({ title, add, list, row, empty, dialog,
   return (
     <SettingsPage title={title} action={<Button look="primary" onClick={() => setEditing('new')}>{add}</Button>}>
       {failed && <StorageProblem onRetry={list.retry} />}
+      {before}
       <div className="grid items-start gap-5 min-[1200px]:grid-cols-[minmax(0,1fr)_330px]">
         <div className="flex min-w-0 flex-col gap-3">
           {items?.length === 0 && (
@@ -40,7 +45,7 @@ export function ListPage<T extends Item>({ title, add, list, row, empty, dialog,
               <Button look="primary" onClick={() => setEditing('new')}>{empty.action}</Button>
             </div>
           )}
-          {items && items.length > 0 && <ListManager list={list} items={items} row={row} onEdit={setEditing} />}
+          {items && items.length > 0 && <ListManager list={list} items={items} row={row} onEdit={setEditing} onRemove={onRemove} />}
           {note}
         </div>
         <Card title="Options">{options}</Card>
@@ -50,7 +55,7 @@ export function ListPage<T extends Item>({ title, add, list, row, empty, dialog,
         dialog({
           item,
           items,
-          onRemove: item && (() => removeWithUndo(list, items, item, row(item, 0).name)),
+          onRemove: item && (() => (onRemove ? onRemove(items, item) : removeWithUndo(list, items, item, row(item, 0).name))),
           onClose: () => setEditing(null),
         })}
     </SettingsPage>

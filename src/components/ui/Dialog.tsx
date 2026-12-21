@@ -12,13 +12,15 @@ interface Props {
   extra?: ReactNode;
   /** A button that closes the dialog and removes what is being edited. */
   remove?: { label: string; onRemove: () => void };
-  /** Return false to keep the dialog open. */
-  onSave: () => boolean | void;
+  /** Work is under way, so the action cannot be pressed twice. */
+  busy?: boolean;
+  /** Return false, now or later, to keep the dialog open. */
+  onSave: () => boolean | void | Promise<boolean | void>;
   onClose: () => void;
 }
 
 /** Mount it to open it. Escape, Cancel and saving all close it and put focus back where it was. */
-export function Dialog({ title, detail, action, width, icon, children, extra, remove, onSave, onClose }: Props) {
+export function Dialog({ title, detail, action, width, icon, children, extra, remove, busy, onSave, onClose }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   useEffect(() => ref.current?.showModal(), []);
@@ -33,9 +35,9 @@ export function Dialog({ title, detail, action, width, icon, children, extra, re
     >
       <form
         className="flex flex-col gap-4"
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
-          if (onSave() !== false) ref.current?.close();
+          if (!busy && (await onSave()) !== false) ref.current?.close();
         }}
       >
         {icon}
@@ -45,7 +47,7 @@ export function Dialog({ title, detail, action, width, icon, children, extra, re
         {detail && <p className="text-secondary text-[15px]/[1.45]">{detail}</p>}
         {children}
         <div className="flex flex-wrap gap-2.5 pt-2">
-          <Button look="primary" type="submit">{action}</Button>
+          <Button look="primary" type="submit" disabled={busy}>{action}</Button>
           {extra}
           <Button look="ghost" onClick={() => ref.current?.close()}>Cancel</Button>
           {remove && (

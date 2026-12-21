@@ -1,5 +1,5 @@
 import type { ArcStyle } from '@/lib/clock';
-import { hourMarks, sunPath, sunPoint } from '@/lib/day-arc';
+import { type ArcMark, hourMarks, sunPath, sunPoint } from '@/lib/day-arc';
 
 interface Props {
   style: ArcStyle;
@@ -11,9 +11,10 @@ interface Props {
   length: number;
   /** Left out when the times are turned off. */
   labels?: { sunrise: string; sunset: string };
+  events?: ArcMark[];
 }
 
-export function DayArc({ style, progress, sunUp, start, length, labels }: Props) {
+export function DayArc({ style, progress, sunUp, start, length, labels, events = [] }: Props) {
   const now = progress ?? 0;
   const sun = sunPoint(style, now, sunUp);
   const elapsed = progress !== null && sunPath(style, 0, now, sunUp);
@@ -52,6 +53,17 @@ export function DayArc({ style, progress, sunUp, start, length, labels }: Props)
       ) : (
         style !== 'loop' && style !== 'line' && <path d="M 0 330 H 1000" className="stroke-strong" />
       )}
+
+      {events.map(({ x, y, text, label }, i) => (
+        <g key={i}>
+          <circle cx={x} cy={y} r="4" strokeWidth="2" className="fill-canvas stroke-secondary" />
+          {label && (
+            <text x={label.x} y={label.y} textAnchor={label.anchor} className="fill-secondary text-[13px] font-medium whitespace-pre">
+              {text}
+            </text>
+          )}
+        </g>
+      ))}
 
       {progress !== null && (
         <>

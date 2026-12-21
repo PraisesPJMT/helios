@@ -1,18 +1,20 @@
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'wxt';
 
-const SUGGESTION_SITES = ['https://suggestqueries.google.com/*', 'https://duckduckgo.com/*'];
+// Search suggestions and calendar addresses. Helios only ever asks for the one site it needs.
+const SITES = ['https://*/*', 'http://*/*'];
 
 export default defineConfig({
   srcDir: 'src',
   modules: ['@wxt-dev/module-react'],
   manifest: ({ browser }) => ({
     name: 'Helios',
-    // Nothing is asked for at install. Each of these is requested when its feature is turned on.
-    // Bookmarks are for Import from browser, the sites for search suggestions.
+    // Wakes Helios for reminders. Browsers grant it without asking.
+    permissions: ['alarms'],
+    // Nothing else is asked for at install. Each of these is requested when its feature is turned on.
     ...(browser === 'firefox'
-      ? { optional_permissions: ['bookmarks', ...SUGGESTION_SITES] } // Manifest V2 lists sites here too.
-      : { optional_permissions: ['bookmarks'], optional_host_permissions: SUGGESTION_SITES }),
+      ? { optional_permissions: ['bookmarks', 'notifications', ...SITES] } // Manifest V2 lists sites here too.
+      : { optional_permissions: ['bookmarks', 'notifications'], optional_host_permissions: SITES }),
     ...(browser === 'firefox' && {
       browser_specific_settings: {
         gecko: { id: 'helios@praisespjmt', data_collection_permissions: { required: ['none'], optional: ['searchTerms'] } },

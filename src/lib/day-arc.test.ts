@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ARC_STYLES, type ArcStyle } from './clock';
-import { hourMarks, sunPath, sunPoint } from './day-arc';
+import { eventMarks, hourMarks, sunPath, sunPoint } from './day-arc';
 
 const styles = Object.keys(ARC_STYLES) as ArcStyle[];
 const at = (style: ArcStyle, progress: number, sunUp = true) => {
@@ -78,5 +78,31 @@ describe('hourMarks', () => {
 
   it('carries on past midnight', () => {
     expect(hourMarks(1110, 720).at(-1)).toMatchObject({ time: 1830, progress: 1 });
+  });
+});
+
+describe('events on the arc', () => {
+  const day = [{ text: '11:30  Stand-up', progress: 0.42 }, { text: '14:00  Design review', progress: 0.63 }, { text: '16:30  Alarm', progress: 0.84 }];
+
+  it('puts each marker where the sun will be at that time', () => {
+    for (const style of styles) {
+      eventMarks(style, day, true).forEach((mark, i) => expect(mark).toMatchObject(sunPoint(style, day[i]!.progress, true)));
+    }
+  });
+  it('keeps labels off the clock, on the outside of the curve', () => {
+    for (const style of styles) {
+      for (const sunUp of [true, false]) {
+        for (const { x, y, label } of eventMarks(style, day, sunUp)) {
+          if (!label) continue;
+          const below = style === 'line' || (!sunUp && (style === 'wave' || style === 'loop'));
+          expect(below ? label.y > y : label.y < y).toBe(true);
+          if (label.anchor !== 'middle') expect(label.x < x).toBe(label.anchor === 'end');
+        }
+      }
+    }
+  });
+  it('drops a label that would cover another, but keeps its marker', () => {
+    const marks = eventMarks('arc', [{ text: '12:00  Lunch', progress: 0.5 }, { text: '12:05  Call', progress: 0.51 }], true);
+    expect(marks.map((m) => !!m.label)).toEqual([true, false]);
   });
 });

@@ -1,5 +1,4 @@
-import { Link } from '@tanstack/react-router';
-import { Settings } from 'lucide-react';
+import { calendarOptions } from '@/lib/calendar';
 import { clockStore } from '@/lib/clock';
 import { formatMinutes } from '@/lib/time';
 import { ClockStage } from './clock/ClockStage';
@@ -7,12 +6,14 @@ import { formatDate } from './clock/DigitalClock';
 import { useClockTime } from './clock/useClockTime';
 import { AiLinks } from './home/AiLinks';
 import { Bookmarks } from './home/Bookmarks';
+import { Dock } from './home/Dock';
 import { HomeQuote } from './home/HomeQuote';
 import { SearchBar } from './home/SearchBar';
 
 export function Home() {
   const clock = clockStore.use();
   const now = useClockTime(clock);
+  const pinned = calendarOptions.use().home === 'always';
 
   return (
     // The clock and the search bar below it (496 tall together) are centred 40% of the way down.
@@ -24,24 +25,18 @@ export function Home() {
       </h1>
       <AiLinks />
       <HomeQuote />
-      <div className="mx-auto mb-8 w-full max-w-[1000px]">
-        <ClockStage clock={clock} now={now} />
+      {/* A calendar that is always on takes the right side, so the clock moves over. */}
+      <div className={pinned ? 'min-[1280px]:mr-[356px]' : ''}>
+        <div className="mx-auto mb-8 w-full max-w-[1000px]">
+          <ClockStage clock={clock} now={now} />
+        </div>
+        <SearchBar />
       </div>
-      <SearchBar />
       <div className="mt-auto flex items-end justify-between gap-6 pt-6">
         <div className="min-w-0 pb-2">
           <Bookmarks />
         </div>
-        <nav aria-label="Tools" className="bg-surface border-subtle rounded-card shrink-0 border p-[5px]">
-          <Link
-            to="/settings/appearance"
-            aria-label="Settings"
-            title="Settings"
-            className="rounded-tile text-secondary hover:text-primary grid size-11 place-items-center"
-          >
-            <Settings size={20} />
-          </Link>
-        </nav>
+        <Dock />
       </div>
     </main>
   );

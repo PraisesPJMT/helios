@@ -31,7 +31,7 @@ const openDb = () =>
   }));
 
 /** Reads a list and, if there is a change, saves it in the same transaction. */
-async function access<T>(key: string, change?: (saved: T[] | undefined) => T[]): Promise<T[] | undefined> {
+export async function access<T>(key: string, change?: (saved: T[] | undefined) => T[]): Promise<T[] | undefined> {
   const tx = (await openDb()).transaction('lists', change ? 'readwrite' : 'readonly');
   const store = tx.objectStore('lists');
   return new Promise((resolve, reject) => {
@@ -106,6 +106,8 @@ export function createList<T extends Item>(key: string, defaults: T[]) {
   };
 
   return {
+    /** The items as they are now. Empty until the list has been read. */
+    get: () => state.items ?? [],
     update,
     /** After a failure: saves what is waiting, or reads the list again. */
     retry: () => void (unsaved.length > 0 ? save() : load()),

@@ -1,6 +1,9 @@
+import { calendarOptions, upcoming } from '@/lib/calendar';
 import { appearanceStore, dayArc, dayTimes, placeStore } from '@/lib/appearance';
 import type { ArcStyle, ClockSettings } from '@/lib/clock';
+import { eventMarks } from '@/lib/day-arc';
 import { formatMinutes } from '@/lib/time';
+import { useCalendar } from '../calendar/use-calendar';
 import { Fit } from '../ui/Fit';
 import { AnalogClock } from './AnalogClock';
 import { DayArc } from './DayArc';
@@ -34,7 +37,7 @@ export function ClockStage({ clock, now, preview }: Props) {
   const side = `${(1000 - room.width) / 20}%`;
   return (
     <div className="relative aspect-[1000/360] w-full">
-      {hasArc && <Arc clock={clock} now={now} showTimes={clock.arcTimes && !preview} />}
+      {hasArc && <Arc clock={clock} now={now} preview={preview} />}
       <Fit
         align={hasArc ? 'bottom' : 'center'}
         designWidth={room.width}
@@ -61,7 +64,7 @@ export function ClockStage({ clock, now, preview }: Props) {
   );
 }
 
-function Arc({ clock, now, showTimes }: { clock: ClockSettings; now: Date; showTimes: boolean }) {
+function Arc({ clock, now, preview }: Props) {
   const appearance = appearanceStore.use();
   const { place } = placeStore.use();
   const { day, night } = dayTimes(appearance, now, place);
@@ -71,10 +74,18 @@ function Arc({ clock, now, showTimes }: { clock: ClockSettings; now: Date; showT
     ? { ...current, start: current.from }
     : { sunUp: true, start: day, length: 1440 - current.length, progress: null };
 
+  // In minutes from now: when the arc begins, or 0 if it already has, and when it ends.
+  const begins = arc.progress === null ? wrapDay(arc.start - now.getHours() * 60 - now.getMinutes()) : 0;
+  const done = (arc.progress ?? 0) * arc.length;
+  const events = useArcEvents(now, begins, begins + arc.length - done, clock.hour24, preview).map(({ text, minutes }) => ({
+    text,
+    progress: (done + minutes - begins) / arc.length,
+  }));
+
   // Only real sun times are called sunrise and sunset.
   const real = appearance.schedule === 'sun' && place;
   // Near the poles there may be no sunrise or sunset to show.
-  const labels = showTimes && !(real && (night - day) % 1440 === 0)
+  const labels = clock.arcTimes && !preview && !(real && (night - day) % 1440 === 0)
     ? {
         sunrise: formatMinutes(day, clock.hour24) + (real ? ' sunrise' : ''),
         sunset: formatMinutes(night, clock.hour24) + (real ? ' sunset' : ''),
@@ -89,6 +100,23 @@ function Arc({ clock, now, showTimes }: { clock: ClockSettings; now: Date; showT
       start={arc.start}
       length={arc.length || 1440}
       labels={labels}
+      events={eventMarks(clock.arcStyle, events, arc.sunUp)}
     />
   );
+}
+
+const wrapDay = (minutes: number) => (minutes + 1440) % 1440;
+const LONGEST = 24;
+
+/** The next three events between two moments, given and returned in minutes from now. */
+function useArcEvents(now: Date, from: number, to: number, hour24: boolean, preview?: boolean) {
+  const { onArc, home } = calendarOptions.use();
+  const { events } = useCalendar();
+  if (preview || !onArc || home === 'off') return [];
+  const at = now.getTime();
+  return upcoming(events, at + from * 60_000, at + to * 60_000, 3).map(({ title, start }) => {
+    const time = new Date(start);
+    const name = title.length > LONGEST ? `${title.slice(0, LONGEST - 1).trimEnd()}…` : title;
+    return { text: `${formatMinutes(time.getHours() * 60 + time.getMinutes(), hour24)}  ${name}`, minutes: (start - at) / 60_000 };
+  });
 }
