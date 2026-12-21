@@ -49,6 +49,8 @@ export interface ClockSettings {
   arcTimes: boolean;
   /** The moon travels the arc by night. When off, the arc is empty until sunrise. */
   arcNight: boolean;
+  /** No arc while a focus session runs. */
+  arcHideFocus: boolean;
 }
 
 export const DEFAULT_CLOCK: ClockSettings = {
@@ -64,6 +66,7 @@ export const DEFAULT_CLOCK: ClockSettings = {
   arcStyle: 'arc',
   arcTimes: true,
   arcNight: true,
+  arcHideFocus: false,
 };
 
 export const clockStore = createStore('helios:clock', DEFAULT_CLOCK);

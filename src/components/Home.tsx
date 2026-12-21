@@ -1,6 +1,7 @@
 import { calendarOptions } from '@/lib/calendar';
 import { clockStore } from '@/lib/clock';
 import { formatMinutes } from '@/lib/time';
+import { isFocusing, timerOptions, timerStore } from '@/lib/timer';
 import { ClockStage } from './clock/ClockStage';
 import { formatDate } from './clock/DigitalClock';
 import { useClockTime } from './clock/useClockTime';
@@ -14,7 +15,9 @@ import { SearchBar } from './home/SearchBar';
 export function Home() {
   const clock = clockStore.use();
   const now = useClockTime(clock);
-  const pinned = calendarOptions.use().home === 'always';
+  const focusing = isFocusing(timerStore.use());
+  const alone = timerOptions.use().hideHome && focusing;
+  const pinned = !alone && calendarOptions.use().home === 'always';
 
   return (
     // The clock and the search bar below it (496 tall together) are centred 40% of the way down.
@@ -24,22 +27,24 @@ export function Home() {
           {formatMinutes(now.getHours() * 60 + now.getMinutes(), clock.hour24)}, {formatDate(now)}
         </time>
       </h1>
-      <AiLinks />
-      <HomeQuote />
+      {!alone && <AiLinks />}
+      {!alone && <HomeQuote />}
       {/* A calendar that is always on takes the right side, so the clock moves over. */}
       <div className={pinned ? 'min-[1280px]:mr-[356px]' : ''}>
         <div className="mx-auto mb-8 w-full max-w-[1000px]">
-          <ClockStage clock={clock} now={now} />
+          <ClockStage clock={clock.arcHideFocus && focusing ? { ...clock, dayArc: false } : clock} now={now} />
         </div>
-        <SearchBar />
-        <Glance />
+        {!alone && <SearchBar />}
+        <Glance alone={alone} />
       </div>
-      <div className="mt-auto flex items-end justify-between gap-6 pt-6">
-        <div className="min-w-0 pb-2">
-          <Bookmarks />
+      {!alone && (
+        <div className="mt-auto flex items-end justify-between gap-6 pt-6">
+          <div className="min-w-0 pb-2">
+            <Bookmarks />
+          </div>
+          <Dock />
         </div>
-        <Dock />
-      </div>
+      )}
     </main>
   );
 }

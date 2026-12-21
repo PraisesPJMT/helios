@@ -15,7 +15,7 @@ import { buttonClass, Card, Chip, SettingRow, Toggle } from '../ui/controls';
 import { Fit } from '../ui/Fit';
 import { SettingsPage } from './SettingsShell';
 
-type Switch = 'seconds' | 'secondHand' | 'smooth' | 'date' | 'hour24' | 'dayArc' | 'arcTimes' | 'arcNight';
+type Switch = 'seconds' | 'secondHand' | 'smooth' | 'date' | 'hour24' | 'dayArc' | 'arcTimes' | 'arcNight' | 'arcHideFocus';
 
 const GRID = 'grid grid-cols-[repeat(auto-fit,minmax(270px,1fr))]';
 
@@ -135,7 +135,7 @@ function DayArcTab({ clock, now, row }: DayArcTabProps) {
         <div className={`${GRID} gap-5`}>
           <Card title="Show on it">
             <SettingRow
-              title="Events"
+              title="Events and alarms"
               detail="Up to three at a time"
               checked={onArc}
               onChange={(on) => calendarOptions.set({ onArc: on })}
@@ -148,10 +148,11 @@ function DayArcTab({ clock, now, row }: DayArcTabProps) {
           </Card>
           <Card title="After sunset">
             {row('arcNight', 'Follow the night too', 'The moon travels from sunset to sunrise')}
+            {row('arcHideFocus', 'Hide during focus', 'Until the session ends')}
           </Card>
         </div>
       ) : (
-        <p role="status" className="text-secondary text-[15px]/[1.45]">The day arc is off. Your clock stays.</p>
+        <p role="status" className="text-secondary text-[15px]/[1.45]">The day arc is off. Your clock stays, events are still in Calendar and alarms still ring.</p>
       )}
     </>
   );

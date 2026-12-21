@@ -1,4 +1,5 @@
-import { calendarOptions, upcoming } from '@/lib/calendar';
+import { ALARM_CALENDAR, alarmList, ringsBetween } from '@/lib/alarms';
+import { calendarOptions, type Occurrence, upcoming } from '@/lib/calendar';
 import { appearanceStore, dayArc, dayTimes, placeStore } from '@/lib/appearance';
 import type { ArcStyle, ClockSettings } from '@/lib/clock';
 import { eventMarks } from '@/lib/day-arc';
@@ -112,9 +113,17 @@ const LONGEST = 24;
 function useArcEvents(now: Date, from: number, to: number, hour24: boolean, preview?: boolean) {
   const { onArc, home } = calendarOptions.use();
   const { events } = useCalendar();
-  if (preview || !onArc || home === 'off') return [];
+  const { items: alarms = [] } = alarmList.use();
+  if (preview || !onArc) return [];
   const at = now.getTime();
-  return upcoming(events, at + from * 60_000, at + to * 60_000, 3).map(({ title, start }) => {
+  const rings = alarms.filter((a) => a.onArc).flatMap((alarm) =>
+    ringsBetween(alarm, at + from * 60_000, at + to * 60_000).map((start): Occurrence => ({
+      id: `${alarm.id} ${start}`, calendar: ALARM_CALENDAR, title: alarm.name || 'Alarm', start, end: start, allDay: false,
+    })),
+  );
+  // The calendar's own copies of alarms would come twice.
+  const shown = home === 'off' ? [] : events.filter((e) => e.calendar !== ALARM_CALENDAR);
+  return upcoming([...shown, ...rings], at + from * 60_000, at + to * 60_000, 3).map(({ title, start }) => {
     const time = new Date(start);
     const name = title.length > LONGEST ? `${title.slice(0, LONGEST - 1).trimEnd()}…` : title;
     return { text: `${formatMinutes(time.getHours() * 60 + time.getMinutes(), hour24)}  ${name}`, minutes: (start - at) / 60_000 };

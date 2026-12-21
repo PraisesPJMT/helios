@@ -38,11 +38,13 @@ export function Card({ title, children }: { title: string; children: ReactNode }
   );
 }
 
-export function Toggle({ checked, onChange }: { checked: boolean; onChange: (checked: boolean) => void }) {
+/** Give it a label unless it stands inside one. */
+export function Toggle({ label, checked, onChange }: { label?: string; checked: boolean; onChange: (checked: boolean) => void }) {
   return (
     <input
       type="checkbox"
       role="switch"
+      aria-label={label}
       checked={checked}
       onChange={(e) => onChange(e.target.checked)}
       className="bg-strong before:bg-surface checked:bg-accent checked:before:bg-accent-contrast h-6 w-[42px] shrink-0 cursor-pointer appearance-none rounded-full p-[3px] transition-colors before:block before:size-[18px] before:rounded-full before:transition-transform checked:before:translate-x-[18px]"

@@ -87,8 +87,6 @@ export function TaskDialog({ task, projects, project: current, onAdded, onClose 
       priority,
       repeat: repeat(),
       link: url ?? undefined,
-      // Without a day there is nothing to be reminded of.
-      remind: day && task ? task.remind : null,
       saved: Date.now(),
     };
     // Only what this dialog shows, so steps and details changed in another tab stay.

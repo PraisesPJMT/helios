@@ -38,8 +38,8 @@ export interface Task extends Item {
   link?: string;
   details: string;
   steps: Step[];
-  /** Minutes before it is due, or null for never. */
-  remind: number | null;
+  /** Minutes before it is due, or null for never. Left out until chosen, so it follows the timer settings. */
+  remind?: number | null;
   /** When it was ticked. Left out while it is open. */
   done?: number;
   /** The next one, made when a repeating task was ticked. */
@@ -50,7 +50,7 @@ export interface Task extends Item {
 
 export const taskList = createList<Task>('tasks', []);
 
-export const blankTask = (): Omit<Task, 'id' | 'saved' | 'title'> => ({ priority: 'normal', details: '', steps: [], remind: null });
+export const blankTask = (): Omit<Task, 'id' | 'saved' | 'title'> => ({ priority: 'normal', details: '', steps: [] });
 
 // ---- Reading what was typed
 

@@ -3,6 +3,16 @@ import { activeTheme, type Appearance, dayArc, dayTimes, migrateAppearance, DEFA
 
 const at = (h: number, m = 0) => new Date(2026, 11, 21, h, m);
 
+describe('focus', () => {
+  it('keeps the night theme for a session that began at night', () => {
+    const a = { ...base, focusDark: true };
+    const theme = (since?: number) => activeTheme(a, at(6, 40), false, null, since);
+    expect(theme(at(6, 20).getTime())).toBe('midnight');
+    expect(theme(at(6, 35).getTime())).toBe('daylight');
+    expect(theme()).toBe('daylight');
+  });
+});
+
 describe('isDay', () => {
   it('switches exactly at the set times', () => {
     expect(isDay(base, at(6, 29), false)).toBe(false);

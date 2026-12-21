@@ -15,7 +15,7 @@ const SECTIONS: { name: string; icon: LucideIcon; to?: LinkProps['to'] }[] = [
   { name: 'Bookmarks', icon: Bookmark, to: '/settings/bookmarks' },
   { name: 'Quotes', icon: Quote, to: '/settings/quotes' },
   { name: 'Calendar', icon: Calendar, to: '/settings/calendar' },
-  { name: 'Timer and alarms', icon: Timer },
+  { name: 'Timer and alarms', icon: Timer, to: '/settings/timer' },
   { name: 'Developer desk', icon: Terminal },
   { name: 'Storage and sync', icon: RefreshCw },
   { name: 'Shortcuts', icon: Command },

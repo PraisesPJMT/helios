@@ -1,8 +1,13 @@
 import { browser } from 'wxt/browser';
+import { type Alarm, nextRing, type Ringing, ringsBetween } from './alarms';
+import { isWithin } from './appearance';
 import { addDays, type Calendar, type CalendarEvent, dayKey, dayName, fromKey, toOccurrence } from './calendar';
 import type { Item } from './list';
 import { access } from './list-store';
+import type { Sound } from './sounds';
 import type { Task } from './tasks';
+import { minutes } from './time';
+import { type Bell, type TimerOptions, timerOptions } from './timer';
 
 export const REMIND = [
   { label: 'At the time', minutes: 0 },
@@ -17,6 +22,13 @@ const ALL_DAY_FROM = 9 * 60;
 
 /** Asks the browser to allow notifications. Call it straight from a click. */
 export const allowReminders = async () => browser.permissions.request({ permissions: ['notifications'] });
+
+/** Asks about notifications the first time something is set to ring. It rings whatever the answer, so do not ask again. */
+export const askOnce = async () => {
+  if (timerOptions.get().asked) return;
+  timerOptions.set({ asked: true });
+  await allowReminders().catch(() => false);
+};
 
 type Timed = Pick<CalendarEvent, 'date' | 'start' | 'remind'>;
 
@@ -33,6 +45,10 @@ export interface Reminder extends Item {
   allDay: boolean;
   /** After this there is no point in showing it. */
   until: number;
+  /** Said instead of when it is. */
+  message?: string;
+  /** Left out for a reminder without a sound. `stays` rings until it is dismissed. */
+  ring?: { sound: Sound; stays: boolean };
 }
 
 /** Reminders for the calendars that are shown. Ones already past when saved never count. */
@@ -49,9 +65,15 @@ export const eventReminders = (events: CalendarEvent[], calendars: Calendar[] | 
 /** Tells a task's notification from an event's. */
 export const TASK_PREFIX = 'task:';
 
+/** What a task's own reminder is. Without a choice of its own, a task with a time follows the setting. */
+export const taskRemind = ({ remind, time }: Pick<Task, 'remind' | 'time'>, atDue = false) =>
+  remind !== undefined ? remind : atDue && time !== undefined ? 0 : null;
+
 /** Reminders for open tasks. A late one is still worth showing, as the task is not done. */
-export const taskReminders = (tasks: Task[]): Reminder[] =>
-  tasks.flatMap(({ id, title, date, time, remind, saved, done }) => {
+export const taskReminders = (tasks: Task[], atDue?: boolean): Reminder[] =>
+  tasks.flatMap((task) => {
+    const { id, title, date, time, saved, done } = task;
+    const remind = taskRemind(task, atDue);
     const at = date ? reminderAt({ date, start: time, remind }) : null;
     if (!date || at === null || done !== undefined || at <= saved) return [];
     const start = fromKey(date).setMinutes(time ?? 0);
@@ -67,38 +89,114 @@ export const nextReminder = (reminders: Reminder[], now: number): number | null 
 export const dueReminders = (reminders: Reminder[], last: number, now: number) =>
   reminders.filter(({ at, until }) => at > last && at <= now && until > now);
 
+/** What the pages leave for the background worker, which cannot read their settings. */
+interface Plan extends Item {
+  bells: Bell[];
+  tasks: boolean;
+  sound: { quiet: boolean; from: string; to: string };
+}
+
+/** Saves what the timers will ring for. One that is due but not rung yet stays, whatever the timer does next. */
+export const savePlan = (bells: Bell[], { tasks, quiet, quietFrom, quietTo }: TimerOptions, now: number) =>
+  access<Plan>('plan', (saved) => {
+    const due = (saved?.[0]?.bells ?? []).filter((b) => b.at <= now && b.at > now - LATE);
+    const old = due.filter((b) => !bells.some((n) => n.id === b.id && n.at === b.at));
+    return [{ id: 'plan', bells: [...bells, ...old], tasks, sound: { quiet, from: quietFrom, to: quietTo } }];
+  });
+
+/** An alarm the browser was closed for is still shown for an hour. */
+const LATE = 60 * 60_000;
+/** Tells what belongs to the timer tool from an event. */
+export const BELL_PREFIX = 'bell:';
+
+export const alarmReminders = (alarms: Alarm[], now: number): Reminder[] =>
+  alarms.flatMap((alarm) => {
+    const past = ringsBetween(alarm, Math.max(now - LATE, alarm.saved), now).at(-1);
+    const next = nextRing(alarm, Math.max(now, alarm.saved));
+    return [past, next].filter((at) => at !== undefined).map((at) => ({
+      id: `${BELL_PREFIX}${alarm.id}`, title: alarm.name || 'Alarm', at, start: at, allDay: false, until: at + LATE,
+      ring: { sound: alarm.sound, stays: true },
+    }));
+  });
+
+const bellReminders = (bells: Bell[]): Reminder[] =>
+  bells.map(({ id, title, at, message, sound, stays }) => ({
+    id: BELL_PREFIX + id, title, at, start: at, allDay: false, until: at + LATE, message, ring: { sound, stays },
+  }));
+
+const snoozeReminders = (ringing: Ringing[]): Reminder[] =>
+  ringing.flatMap(({ id, title, message, sound, until }) =>
+    until === undefined ? [] : [{ id, title, message, at: until, start: until, allDay: false, until: until + LATE, ring: { sound, stays: true } }],
+  );
+
+/** Everything that will ring or remind, as it is saved now. */
+async function allReminders(now: number) {
+  const [events = [], calendars, tasks = [], alarms = [], ringing = [], plans] = await Promise.all([
+    access<CalendarEvent>('events'), access<Calendar>('calendars'), access<Task>('tasks'),
+    access<Alarm>('alarms'), access<Ringing>('ringing'), access<Plan>('plan'),
+  ]);
+  const plan = plans?.[0];
+  const reminders = [
+    ...eventReminders(events, calendars), ...taskReminders(tasks, plan?.tasks),
+    ...alarmReminders(alarms, now), ...bellReminders(plan?.bells ?? []), ...snoozeReminders(ringing),
+  ];
+  return { reminders, plan };
+}
+
 /** Sets the browser's alarm for the next reminder. The alarm wakes the background worker. */
-export async function setAlarm(reminders: Reminder[]) {
-  const when = nextReminder(reminders, Date.now());
+export async function setAlarm() {
+  const now = Date.now();
+  const when = nextReminder((await allReminders(now)).reminders, now);
   if (when === null) await browser.alarms.clear(ALARM);
   else await browser.alarms.create(ALARM, { when });
 }
 
-/** Background only: shows what is due, then waits for the next one. */
-export async function remind() {
+export const isQuiet = (sound: Plan['sound'] | undefined, now: Date) =>
+  !!sound?.quiet && isWithin(now.getHours() * 60 + now.getMinutes(), minutes(sound.from), minutes(sound.to));
+
+const STAYS_FOR = 12 * 60 * 60_000;
+
+/** Background only: shows and rings what is due, then waits for the next one. */
+export async function remind(sound: (sound: Sound, seconds: number) => Promise<void>) {
   const now = Date.now();
-  const [events = [], calendars, tasks = []] = await Promise.all([
-    access<CalendarEvent>('events'), access<Calendar>('calendars'), access<Task>('tasks'),
-  ]);
-  const reminders = [...eventReminders(events, calendars), ...taskReminders(tasks)];
+  const { reminders, plan } = await allReminders(now);
   let last = 0;
   await access<{ id: string; at: number }>('reminded', (saved) => {
     last = saved?.[0]?.at ?? 0;
     return [{ id: 'last', at: now }];
   });
+  const due = dueReminders(reminders, last, now).map((r) => ({ ...r, message: r.message ?? whenText(r, new Date(now)) }));
+
+  const staying = due.filter((r) => r.ring?.stays);
+  if (staying.length > 0) {
+    const cards = staying.map(({ id, title, message, ring }) => ({ id, title, message, sound: ring!.sound, at: now }));
+    await access<Ringing>('ringing', (all = []) => [
+      ...all.filter((r) => !cards.some((c) => c.id === r.id) && r.at > now - STAYS_FOR),
+      ...cards,
+    ]);
+    const channel = new BroadcastChannel('helios:ringing');
+    channel.postMessage(null);
+    channel.close();
+  }
+  const loudest = staying.find((r) => r.ring!.sound !== 'silent') ?? due.find((r) => r.ring);
+  if (loudest && !isQuiet(plan?.sound, new Date(now))) {
+    // The message must still be shown if the sound cannot play.
+    await sound(loudest.ring!.sound, loudest.ring!.stays ? 30 : 4).catch(console.error);
+  }
+
   if (await browser.permissions.contains({ permissions: ['notifications'] })) {
-    for (const { id, title, start, allDay } of dueReminders(reminders, last, now)) {
-      const time = new Date(start).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-      const day = dayWord(new Date(start), new Date(now));
-      await browser.notifications.create(id, {
-        type: 'basic',
-        title,
-        message: allDay ? (id.startsWith(TASK_PREFIX) ? `Due ${day.toLowerCase()}` : `${day}, all day`) : `${day} at ${time}`,
-        iconUrl: browser.runtime.getURL('/icon/128.png'),
-      });
+    for (const { id, title, message } of due) {
+      await browser.notifications.create(id, { type: 'basic', title, message, iconUrl: browser.runtime.getURL('/icon/128.png') });
     }
   }
-  await setAlarm(reminders);
+  await setAlarm();
+}
+
+function whenText({ id, start, allDay }: Reminder, now: Date): string {
+  const time = new Date(start).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const day = dayWord(new Date(start), now);
+  if (!allDay) return id.startsWith(BELL_PREFIX) ? time : `${day} at ${time}`;
+  return id.startsWith(TASK_PREFIX) ? `Due ${day.toLowerCase()}` : `${day}, all day`;
 }
 
 /** A late task can be from any day before today. */

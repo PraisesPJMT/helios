@@ -5,6 +5,8 @@ interface Props {
   title: string;
   detail?: string;
   action: string;
+  /** What the button that closes it says. */
+  cancel?: string;
   width: number;
   icon?: ReactNode;
   children: ReactNode;
@@ -20,7 +22,7 @@ interface Props {
 }
 
 /** Mount it to open it. Escape, Cancel and saving all close it and put focus back where it was. */
-export function Dialog({ title, detail, action, width, icon, children, extra, remove, busy, onSave, onClose }: Props) {
+export function Dialog({ title, detail, action, cancel = 'Cancel', width, icon, children, extra, remove, busy, onSave, onClose }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   useEffect(() => ref.current?.showModal(), []);
@@ -49,7 +51,7 @@ export function Dialog({ title, detail, action, width, icon, children, extra, re
         <div className="flex flex-wrap gap-2.5 pt-2">
           <Button look="primary" type="submit" disabled={busy}>{action}</Button>
           {extra}
-          <Button look="ghost" onClick={() => ref.current?.close()}>Cancel</Button>
+          <Button look="ghost" onClick={() => ref.current?.close()}>{cancel}</Button>
           {remove && (
             <Button
               look="ghost"

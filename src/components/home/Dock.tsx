@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { Calendar, ListChecks, Settings } from 'lucide-react';
+import { Calendar, ListChecks, Settings, Timer } from 'lucide-react';
 import { type FocusEvent, useEffect, useRef, useState } from 'react';
 import { addDays, calendarOptions, eventsOn, eventSoon, monthName, startOfDay } from '@/lib/calendar';
 import { clockStore } from '@/lib/clock';
@@ -21,6 +21,9 @@ export function Dock() {
         {home !== 'off' && <CalendarTile pinned={home === 'always'} />}
         <Link to="/tasks" aria-label="Tasks" title="Tasks" className={TILE}>
           <ListChecks size={20} />
+        </Link>
+        <Link to="/timer" aria-label="Timer and alarms" title="Timer and alarms" className={TILE}>
+          <Timer size={20} />
         </Link>
         <hr className="bg-subtle h-6 w-px border-0" />
         <Link to="/settings/appearance" aria-label="Settings" title="Settings" className={TILE}>

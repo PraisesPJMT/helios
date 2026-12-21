@@ -11,7 +11,7 @@ const TOOLS: [name: string, icon: LucideIcon, to?: LinkProps['to']][] = [
   ['Notes', NotebookPen],
   ['Ideas', Lightbulb],
   ['Tasks', ListChecks, '/tasks'],
-  ['Timer and alarms', Timer],
+  ['Timer and alarms', Timer, '/timer'],
   ['Developer desk', Terminal],
 ];
 

@@ -2,8 +2,9 @@ import { GitPullRequest, Link2, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { add, insertAt, remove } from '@/lib/list';
 import { newId } from '@/lib/lists';
-import { allowReminders, REMIND, reminderAt } from '@/lib/reminders';
+import { allowReminders, REMIND, reminderAt, taskRemind } from '@/lib/reminders';
 import { dayText, isLate, PRIORITIES, readLink, reminderText, repeatText, type Step, type Task, taskList, timeText } from '@/lib/tasks';
+import { timerOptions } from '@/lib/timer';
 import { showToast } from '@/lib/toast';
 import { Checkbox } from '../ui/Checkbox';
 import { Chip } from '../ui/controls';
@@ -166,7 +167,8 @@ interface ReminderProps {
 function Reminder({ task, now, hour24, onChange }: ReminderProps) {
   const [open, setOpen] = useState(false);
   const [refused, setRefused] = useState(false);
-  const at = reminderAt({ date: task.date!, start: task.time, remind: task.remind });
+  const remind = taskRemind(task, timerOptions.use().tasks);
+  const at = reminderAt({ date: task.date!, start: task.time, remind });
 
   const pick = async (minutes: number | null) => {
     const allowed = minutes === null || (await allowReminders().catch(() => false));
@@ -182,13 +184,13 @@ function Reminder({ task, now, hour24, onChange }: ReminderProps) {
         <i className={`h-8 w-[3px] shrink-0 rounded-[2px] ${at === null ? 'bg-strong' : 'bg-accent'}`} />
         <span className="flex min-w-0 flex-col gap-px font-medium">
           <span className="text-sm/[1.4]">Reminder</span>
-          <span className="text-tertiary text-[13px]/[1.4]">{at === null ? 'Never' : reminderText(at, task.remind!, now, hour24)}</span>
+          <span className="text-tertiary text-[13px]/[1.4]">{at === null ? 'Never' : reminderText(at, remind!, now, hour24)}</span>
         </span>
       </button>
       {open && (
         <div role="group" aria-label="Remind me" className="flex flex-wrap gap-2">
           {REMIND.map(({ label, minutes }) => (
-            <Chip key={label} selected={task.remind === minutes} onClick={() => void pick(minutes)}>
+            <Chip key={label} selected={remind === minutes} onClick={() => void pick(minutes)}>
               {minutes === 0 && task.time === undefined ? 'At 9:00' : label}
             </Chip>
           ))}

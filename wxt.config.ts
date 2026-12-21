@@ -9,8 +9,8 @@ export default defineConfig({
   modules: ['@wxt-dev/module-react'],
   manifest: ({ browser }) => ({
     name: 'Helios',
-    // Wakes Helios for reminders. Browsers grant it without asking.
-    permissions: ['alarms'],
+    // Wakes Helios for reminders, and in Chrome lets a hidden page play an alarm. Browsers show neither to the person.
+    permissions: browser === 'firefox' ? ['alarms'] : ['alarms', 'offscreen'],
     // Nothing else is asked for at install. Each of these is requested when its feature is turned on.
     ...(browser === 'firefox'
       ? { optional_permissions: ['bookmarks', 'notifications', ...SITES] } // Manifest V2 lists sites here too.

@@ -10,7 +10,10 @@ import { ClockPage } from './components/settings/ClockPage';
 import { QuotesPage } from './components/settings/QuotesPage';
 import { SearchEnginesPage } from './components/settings/SearchEnginesPage';
 import { SettingsShell } from './components/settings/SettingsShell';
+import { TimerSettingsPage } from './components/settings/TimerSettingsPage';
 import { TasksPage } from './components/tasks/TasksPage';
+import { RingingOverlay } from './components/timer/RingingCards';
+import { TimerPage } from './components/timer/TimerPage';
 import { Toaster } from './components/ui/Toaster';
 import { appearanceStore, applyAppearance } from './lib/appearance';
 import { useReminders } from './lib/use-reminders';
@@ -24,6 +27,7 @@ function Root() {
   return (
     <>
       <Outlet />
+      <RingingOverlay />
       <Toaster />
     </>
   );
@@ -39,6 +43,7 @@ const calendar = createRoute({
   validateSearch: ({ day }): { day?: string } => (typeof day === 'string' && /^\d{4}-\d\d-\d\d$/.test(day) ? { day } : {}),
 });
 const tasks = createRoute({ getParentRoute: () => root, path: '/tasks', component: TasksPage });
+const timer = createRoute({ getParentRoute: () => root, path: '/timer', component: TimerPage });
 const settings = createRoute({ getParentRoute: () => root, path: '/settings', component: SettingsShell });
 const settingsIndex = createRoute({
   getParentRoute: () => settings,
@@ -54,13 +59,15 @@ const ai = createRoute({ getParentRoute: () => settings, path: '/ai-links', comp
 const bookmarks = createRoute({ getParentRoute: () => settings, path: '/bookmarks', component: BookmarksPage });
 const quotes = createRoute({ getParentRoute: () => settings, path: '/quotes', component: QuotesPage });
 const calendarSettings = createRoute({ getParentRoute: () => settings, path: '/calendar', component: CalendarSettingsPage });
+const timerSettings = createRoute({ getParentRoute: () => settings, path: '/timer', component: TimerSettingsPage });
 
 export const router = createRouter({
   routeTree: root.addChildren([
     home,
     calendar,
     tasks,
-    settings.addChildren([settingsIndex, appearance, clock, search, ai, bookmarks, quotes, calendarSettings]),
+    timer,
+    settings.addChildren([settingsIndex, appearance, clock, search, ai, bookmarks, quotes, calendarSettings, timerSettings]),
   ]),
   // Extension pages have no server, so the route lives after the #.
   history: createHashHistory(),

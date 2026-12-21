@@ -41,6 +41,8 @@ export interface Appearance {
   schedule: 'sun' | 'times' | 'system';
   dayStart: string;
   nightStart: string;
+  /** A focus session that began at night keeps the night theme until it ends. */
+  focusDark: boolean;
   accent: 'sun' | 'indigo' | 'rose' | 'sky' | 'mint' | 'mono';
   roundness: 'sharp' | 'soft' | 'round' | 'pill';
   density: 'compact' | 'cozy' | 'spacious';
@@ -55,6 +57,7 @@ export const DEFAULT_APPEARANCE: Appearance = {
   schedule: 'times',
   dayStart: '06:30',
   nightStart: '18:30',
+  focusDark: false,
   accent: 'sun',
   roundness: 'round',
   density: 'cozy',
@@ -123,10 +126,11 @@ export const darkTheme = (a: Appearance) => a.dark ?? a.night;
 /** Kept apart from the appearance, which will be synced. The location must stay on this computer. */
 export const placeStore = createStore<{ place: Place | null }>('helios:place', { place: null });
 
-export function activeTheme(a: Appearance, now: Date, systemDark: boolean, place: Place | null) {
+export function activeTheme(a: Appearance, now: Date, systemDark: boolean, place: Place | null, focusSince?: number) {
   if (a.mode === 'light') return lightTheme(a);
   if (a.mode === 'dark') return darkTheme(a);
-  return isDay(a, now, systemDark, place) ? a.day : a.night;
+  const dark = a.focusDark && a.schedule === 'times' && focusSince !== undefined && !isDay(a, new Date(focusSince), systemDark, place);
+  return !dark && isDay(a, now, systemDark, place) ? a.day : a.night;
 }
 
 export function applyAppearance(a: Appearance, theme: DayTheme | NightTheme): void {

@@ -1,6 +1,7 @@
 import { Moon, Sun, Sunrise, Sunset } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { appearanceStore, type DayTheme, type NightTheme, PAIRS } from '@/lib/appearance';
+import { SettingRow } from '../ui/controls';
 import { Dialog } from '../ui/Dialog';
 import { Field } from '../ui/Field';
 import { themeName } from './AppearancePage';
@@ -75,6 +76,7 @@ export function SetTimesDialog({ onClose }: { onClose: () => void }) {
   const saved = appearanceStore.get();
   const [dayStart, setDayStart] = useState(saved.dayStart);
   const [nightStart, setNightStart] = useState(saved.nightStart);
+  const [focusDark, setFocusDark] = useState(saved.focusDark);
   const [error, setError] = useState('');
 
   const save = () => {
@@ -82,7 +84,7 @@ export function SetTimesDialog({ onClose }: { onClose: () => void }) {
       setError('Both start at the same time. Your old times are still in use. Change one, then save.');
       return false;
     }
-    appearanceStore.set({ dayStart, nightStart, schedule: 'times' });
+    appearanceStore.set({ dayStart, nightStart, focusDark, schedule: 'times' });
   };
 
   return (
@@ -106,6 +108,7 @@ export function SetTimesDialog({ onClose }: { onClose: () => void }) {
         <Field type="time" required label="Night theme starts" value={nightStart} onChange={setNightStart} />
       </div>
       {error && <p role="alert" className="text-danger text-[13px]/[1.4] font-medium">{error}</p>}
+      <SettingRow title="Stay dark in focus mode" detail="Until the session ends" checked={focusDark} onChange={setFocusDark} />
     </Dialog>
   );
 }
