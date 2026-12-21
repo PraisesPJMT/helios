@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from 'react';
 import type { Item } from './list';
-import { access, changeSaved } from './list-store';
+import { access, changeSaved as change } from './list-store';
 import { newId } from './lists';
+import { isItems } from './merge';
 import { hash, planNotes, type Synced } from './note-sync';
 import { imagesIn, type Note, type NoteImage, toFile, unsavedEdits } from './notes';
 import { onSaved } from './saved';
@@ -20,6 +21,8 @@ declare global {
     showDirectoryPicker?: (options: Mode & { id: string; startIn: 'documents' }) => Promise<FileSystemDirectoryHandle>;
   }
 }
+
+const changeSaved = <T>(key: string, how: (saved: T[] | undefined) => T[]) => change<T>(key, how, 'folder');
 
 const READ_WRITE: Mode = { mode: 'readwrite' };
 
@@ -54,19 +57,28 @@ export const useFolder = () => useSyncExternalStore(subscribe, () => state);
 // ---- What goes in it
 
 /** Lists that are kept as JSON, and their file names. */
-const LISTS: Record<string, string> = {
+export const LISTS: Record<string, string> = {
   bookmarks: 'bookmarks', engines: 'search-engines', 'ai-links': 'ai-links', quotes: 'quotes',
   calendars: 'calendars', events: 'events', tasks: 'tasks', alarms: 'alarms', 'focus-log': 'focus-sessions',
 };
-/** These belong to this computer: where it is, its folder and the timer that is running. */
-const LOCAL = ['helios:place', 'helios:folder', 'helios:timer'];
-const SETTINGS = 'settings.json';
+/** These belong to this computer: where it is, its folder, how it syncs and the timer that is running. */
+export const LOCAL = ['helios:place', 'helios:folder', 'helios:timer', 'helios:sync', 'helios:github'];
+export const SETTINGS = 'settings.json';
 
-const json = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`;
+export const json = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`;
 
-function settingsText(): string {
+export function readSettings(): Record<string, unknown> {
   const keys = Object.keys(localStorage).filter((k) => k.startsWith('helios:') && !LOCAL.includes(k)).sort();
-  return json(Object.fromEntries(keys.map((k) => [k.slice('helios:'.length), JSON.parse(localStorage.getItem(k)!)])));
+  return Object.fromEntries(keys.map((k) => [k.slice('helios:'.length), JSON.parse(localStorage.getItem(k)!)]));
+}
+const settingsText = () => json(readSettings());
+
+export function saveSetting(name: string, value: unknown) {
+  const key = `helios:${name}`;
+  if (LOCAL.includes(key) || typeof value !== 'object' || value === null) return;
+  localStorage.setItem(key, JSON.stringify(value));
+  // Other tabs hear about it by themselves. This one has to be told.
+  dispatchEvent(new StorageEvent('storage', { key }));
 }
 
 async function jsonFiles(): Promise<{ path: string; data: string }[]> {
@@ -240,9 +252,6 @@ export async function syncFolder() {
 
 // ---- Choosing it
 
-const isList = (value: unknown): value is Item[] =>
-  Array.isArray(value) && value.every((v) => typeof v === 'object' && v !== null && typeof v.id === 'string');
-
 /**
  * Brings back what a folder already holds, after moving to a new browser or clearing this one.
  * What is here already wins, and the folder's own file is put aside in "older".
@@ -266,7 +275,7 @@ async function restore(dir: Directory, now: Date) {
     if (text === undefined) continue;
     const found = parse(text);
     const here = await access(key);
-    if (isList(found) && (here === undefined || here.length === 0)) {
+    if (isItems(found) && (here === undefined || here.length === 0)) {
       await changeSaved(key, () => found);
     } else if (text !== json(here)) {
       await putAside(`${name}.json`, text);
@@ -278,11 +287,7 @@ async function restore(dir: Directory, now: Date) {
   if (text === undefined) return;
   if (typeof found === 'object' && found !== null) {
     for (const [name, value] of Object.entries(found)) {
-      const key = `helios:${name}`;
-      if (LOCAL.includes(key) || localStorage.getItem(key) !== null || typeof value !== 'object') continue;
-      localStorage.setItem(key, JSON.stringify(value));
-      // Other tabs hear about it by themselves. This one has to be told.
-      dispatchEvent(new StorageEvent('storage', { key }));
+      if (localStorage.getItem(`helios:${name}`) === null) saveSetting(name, value);
     }
   }
   if (text !== settingsText()) await putAside(SETTINGS, text);
@@ -352,8 +357,8 @@ export function watchFolder() {
     set({ status: allowed === 'granted' ? 'ready' : 'ask' });
     soon();
   })().catch(() => set({ status: 'none' }));
-  const stop = onSaved((key) => {
-    if (!LOCAL.includes(key)) soon();
+  const stop = onSaved((key, by) => {
+    if (by !== 'folder' && !LOCAL.includes(key)) soon();
   });
   // A file may have been changed in another app while this tab was hidden.
   document.addEventListener('visibilitychange', look);

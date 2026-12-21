@@ -19,7 +19,7 @@ async function ring(sound: Sound, seconds: number) {
   await browser.runtime.sendMessage({ type: 'play', sound, seconds });
 }
 
-// Works while no Helios tab is open. Sync will run here too.
+// Works while no Helios tab is open. Sync does not need it: each new tab catches up.
 export default defineBackground(() => {
   const check = () => void remind(ring);
   browser.alarms.onAlarm.addListener(({ name }) => {

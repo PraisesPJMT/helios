@@ -1,7 +1,7 @@
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'wxt';
 
-// Search suggestions and calendar addresses. Helios only ever asks for the one site it needs.
+// Search suggestions, calendar addresses and signing in to GitHub. Helios only ever asks for the one site it needs.
 const SITES = ['https://*/*', 'http://*/*'];
 
 export default defineConfig({
@@ -17,7 +17,7 @@ export default defineConfig({
       : { optional_permissions: ['bookmarks', 'notifications'], optional_host_permissions: SITES }),
     ...(browser === 'firefox' && {
       browser_specific_settings: {
-        gecko: { id: 'helios@praisespjmt', data_collection_permissions: { required: ['none'], optional: ['searchTerms'] } },
+        gecko: { id: 'helios@praisespjmt', data_collection_permissions: { required: ['none'], optional: ['searchTerms', 'bookmarksInfo', 'personallyIdentifyingInfo'] } },
       },
     }),
   }),

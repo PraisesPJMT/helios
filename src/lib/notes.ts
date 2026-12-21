@@ -169,6 +169,16 @@ export function whenText(time: number, now: Date, hour24: boolean): string {
   return `${day}, ${formatMinutes(date.getHours() * 60 + date.getMinutes(), hour24)}`;
 }
 
+/** How long ago something was synced: "just now", "2 min ago", "3 h ago", then the day. */
+export function agoText(time: number, now: Date, hour24: boolean): string {
+  const minutes = Math.floor((now.getTime() - time) / 60_000);
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return `${minutes} min ago`;
+  if (minutes < 12 * 60) return `${Math.floor(minutes / 60)} h ago`;
+  const text = whenText(time, now, hour24);
+  return text.startsWith('Yesterday') ? text.toLowerCase() : text;
+}
+
 export const byTitle = (notes: Note[], title: string) => notes.find((n) => n.title.toLowerCase() === title.trim().toLowerCase());
 
 /** Follows a note that got a new title, in every note that links to it. */

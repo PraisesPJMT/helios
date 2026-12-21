@@ -103,3 +103,21 @@
     }
   }
 }
+
+.progress {
+  height: 8px;
+  appearance: none;
+  border: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--color-inset);
+}
+.progress::-webkit-progress-bar {
+  background: var(--color-inset);
+}
+.progress::-webkit-progress-value {
+  background: var(--color-accent);
+}
+.progress::-moz-progress-bar {
+  background: var(--color-accent);
+}

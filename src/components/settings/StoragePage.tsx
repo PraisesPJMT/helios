@@ -4,6 +4,8 @@ import { dayKey } from '@/lib/calendar';
 import { allowFolder, canUseFolder, chooseFolder, everything, folderInfo, leaveFolder, syncFolder, useFolder } from '@/lib/folder';
 import { showToast } from '@/lib/toast';
 import { zip } from '@/lib/zip';
+import { Problem } from '../sync/parts';
+import { SyncCards } from '../sync/SyncCards';
 import { Button } from '../ui/controls';
 import { SettingsPage } from './SettingsShell';
 
@@ -80,10 +82,7 @@ export function StoragePage() {
           You can edit the notes in any app and Helios follows. The JSON files are a copy to read or to move to another browser: Helios writes them, but does not read changes made to them.
         </p>
       )}
+      <SyncCards inFolder={status === 'ready'} />
     </SettingsPage>
   );
-}
-
-function Problem({ children }: { children: string }) {
-  return <p role="alert" className="bg-surface border-danger rounded-control border px-4 py-3 text-sm/[1.4] font-medium">{children}</p>;
 }

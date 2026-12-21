@@ -12,6 +12,7 @@ import { Dock } from './home/Dock';
 import { Glance } from './home/Glance';
 import { HomeQuote } from './home/HomeQuote';
 import { SearchBar } from './home/SearchBar';
+import { SyncStatus } from './sync/SyncStatus';
 
 export function Home() {
   const clock = clockStore.use();
@@ -43,7 +44,10 @@ export function Home() {
           <div className="min-w-0 pb-2">
             <Bookmarks />
           </div>
-          <Dock />
+          <div className="flex shrink-0 items-center gap-5">
+            <SyncStatus />
+            <Dock />
+          </div>
         </div>
       )}
       <FolderAccess />

@@ -1,8 +1,9 @@
-import { useNavigate, useSearch } from '@tanstack/react-router';
+import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { CircleAlert, CircleCheck, Globe, NotebookPen, Plus, RefreshCw, Search } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { clockStore } from '@/lib/clock';
 import { allowFolder, canUseFolder, chooseFolder, folderInfo, syncFolder, useFolder } from '@/lib/folder';
+import { conflictList, gitHubInfo, useSync } from '@/lib/github';
 import { add } from '@/lib/list';
 import { newId } from '@/lib/lists';
 import { byTitle, editedText, fileFor, findNotes, fromFile, type Note, noteList, previewText, tagsOf, UNTITLED } from '@/lib/notes';
@@ -10,6 +11,7 @@ import { showToast } from '@/lib/toast';
 import { useNow } from '@/lib/use-now';
 import { AppRail } from '../AppRail';
 import { Button, Chip } from '../ui/controls';
+import { ConflictDialog } from '../sync/ConflictDialog';
 import { StorageProblem } from '../ui/ListManager';
 import { NoteEditor } from './NoteEditor';
 
@@ -37,6 +39,9 @@ export function NotesPage() {
   const picker = useRef<HTMLInputElement>(null);
   const [words, setWords] = useState('');
   const [chosenTag, setTag] = useState<string | null>(null);
+  const { items: conflicts = [] } = conflictList.use();
+  /** The version that was left for later, so it does not ask again at once. */
+  const [later, setLater] = useState('');
 
   const notes = items ?? [];
   const tags = tagsOf(notes);
@@ -50,6 +55,8 @@ export function NotesPage() {
   useEffect(() => {
     if (note && note.id !== asked) void navigate({ to: '/notes', search: { note: note.id }, replace: true });
   }, [note?.id, asked]);
+
+  const conflict = conflicts.find((c) => c.id === note?.id);
 
   const open = (id: string) => void navigate({ to: '/notes', search: { note: id }, replace: true });
   const make = (title = UNTITLED) => {
@@ -140,6 +147,9 @@ export function NotesPage() {
         </main>
         {items && <FileStatus note={note} />}
       </div>
+      {note && conflict && conflict.sha !== later && (
+        <ConflictDialog key={conflict.sha} note={note} conflict={conflict} onClose={() => setLater(conflict.sha)} />
+      )}
       <input
         ref={picker}
         type="file"
@@ -163,6 +173,11 @@ const LINK = 'text-accent cursor-pointer hover:underline';
 function FileStatus({ note }: { note?: Note }) {
   const { status, busy, waiting } = useFolder();
   const { name } = folderInfo.use();
+  const git = gitHubInfo.use();
+  const sync = useSync();
+  const arriving = sync.busy || sync.waiting;
+  // A folder that needs help comes first. This follows "Saved to folder" or "Saved in this browser".
+  const onGitHub = git.repo !== '' && !git.problem && (arriving ? ', syncing to GitHub' : ', synced to GitHub');
   const inFolder = status === 'ready' || status === 'ask' || status === 'failed';
   const act = (work: () => Promise<unknown>) => () => void work().catch(() => showToast('The folder could not be opened. Your notes are safe in this browser.'));
 
@@ -172,7 +187,7 @@ function FileStatus({ note }: { note?: Note }) {
       <span aria-live="polite" className="text-secondary flex items-center gap-2 text-[13px]/[1.4] font-medium">
         {status === 'ready' && (busy || waiting
           ? <><RefreshCw size={16} />Saving to folder</>
-          : <><CircleCheck size={16} className="text-success" />Saved to folder</>)}
+          : <><CircleCheck size={16} className="text-success" />Saved to folder{onGitHub}</>)}
         {status === 'ask' && (
           <>
             <CircleAlert size={16} className="text-warning" />
@@ -189,11 +204,12 @@ function FileStatus({ note }: { note?: Note }) {
         )}
         {status === 'none' && (
           <>
-            <Globe size={16} />
-            Saved in this browser
+            {onGitHub && !arriving ? <CircleCheck size={16} className="text-success" /> : <Globe size={16} />}
+            Saved in this browser{onGitHub}
             {canUseFolder() && <button type="button" onClick={act(chooseFolder)} className={LINK}>Save to a folder</button>}
           </>
         )}
+        {git.problem && <Link to="/settings/storage" className={LINK}>{git.problem === 'offline' ? 'GitHub does not answer' : 'GitHub needs a look'}</Link>}
       </span>
     </footer>
   );

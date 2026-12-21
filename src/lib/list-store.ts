@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { Item } from './list';
-import { saved as announce } from './saved';
+import { saved as announce, type SavedBy } from './saved';
 
 type Change<T> = (items: T[]) => T[];
 
@@ -48,11 +48,12 @@ export async function access<T>(key: string, change?: (saved: T[] | undefined) =
 }
 
 /** Changes a saved list from outside its store, and tells every tab to read it again. */
-export async function changeSaved<T>(key: string, change: (saved: T[] | undefined) => T[]) {
+export async function changeSaved<T>(key: string, change: (saved: T[] | undefined) => T[], by: SavedBy) {
   await access<T>(key, change);
   const channel = new BroadcastChannel(`helios:${key}`);
   channel.postMessage(null);
   channel.close();
+  announce(key, by);
 }
 
 /**

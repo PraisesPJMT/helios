@@ -5,8 +5,8 @@ interface Props {
   title: string;
   detail?: string;
   action: string;
-  /** What the button that closes it says. */
-  cancel?: string;
+  /** What the button that closes it says. False leaves it out, when the action itself only closes. */
+  cancel?: string | false;
   width: number;
   icon?: ReactNode;
   children: ReactNode;
@@ -51,7 +51,7 @@ export function Dialog({ title, detail, action, cancel = 'Cancel', width, icon, 
         <div className="flex flex-wrap gap-2.5 pt-2">
           <Button look="primary" type="submit" disabled={busy}>{action}</Button>
           {extra}
-          <Button look="ghost" onClick={() => ref.current?.close()}>{cancel}</Button>
+          {cancel && <Button look="ghost" onClick={() => ref.current?.close()}>{cancel}</Button>}
           {remove && (
             <Button
               look="ghost"
