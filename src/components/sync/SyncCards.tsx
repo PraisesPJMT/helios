@@ -7,6 +7,7 @@ import { drive } from '@/lib/drive';
 import { allowDrive, canUseDrive, redirectUrl } from '@/lib/drive-api';
 import { github } from '@/lib/github';
 import { allowGitHub, canUseGitHub } from '@/lib/github-api';
+import { boardsOf, ideaList } from '@/lib/ideas';
 import { aiList, bookmarkList, engineList, quoteList } from '@/lib/lists';
 import { agoText, noteList } from '@/lib/notes';
 import { services } from '@/lib/services';
@@ -204,12 +205,13 @@ function WhatSyncs() {
   const options = syncOptions.use();
   const notes = noteList.use().items ?? [];
   const tasks = taskList.use().items ?? [];
+  const ideas = ideaList.use().items ?? [];
   const alarms = alarmList.use().items ?? [];
   const events = eventList.use().items ?? [];
   const calendars = calendarList.use().items ?? [];
   const links = [bookmarkList.use(), engineList.use(), aiList.use(), quoteList.use()].reduce((n, l) => n + (l.items?.length ?? 0), 0);
 
-  const row = (key: 'notes' | 'tasks' | 'calendar' | 'alarms' | 'links' | 'look', title: string, detail: string) => (
+  const row = (key: 'notes' | 'tasks' | 'calendar' | 'alarms' | 'links' | 'ideas' | 'look', title: string, detail: string) => (
     <SettingRow
       title={title}
       detail={detail}
@@ -229,6 +231,7 @@ function WhatSyncs() {
         {row('calendar', 'Calendar', `${count(events.length, 'event')}, ${count(calendars.length, 'calendar')}`)}
         {row('links', 'Bookmarks, links and quotes', count(links, 'item'))}
         {row('tasks', 'Tasks', `${open(tasks).length} open`)}
+        {row('ideas', 'Ideas', count(boardsOf(ideas).length, 'board'))}
         {row('look', 'Look and layout', options.look ? 'The same everywhere' : 'Per computer')}
       </div>
     </Card>

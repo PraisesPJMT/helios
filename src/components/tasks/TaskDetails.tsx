@@ -1,8 +1,9 @@
 import { Link } from '@tanstack/react-router';
-import { GitPullRequest, Link2, NotebookPen, Pencil, Plus, Trash2 } from 'lucide-react';
+import { GitPullRequest, Lightbulb, Link2, NotebookPen, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { add, insertAt, remove } from '@/lib/list';
 import { newId } from '@/lib/lists';
+import { ideaList } from '@/lib/ideas';
 import { noteList } from '@/lib/notes';
 import { allowReminders, REMIND, reminderAt, taskRemind } from '@/lib/reminders';
 import { dayText, isLate, PRIORITIES, readLink, reminderText, repeatText, type Step, type Task, taskList, timeText } from '@/lib/tasks';
@@ -33,6 +34,9 @@ export function TaskDetails({ task, now, hour24, onEdit }: Props) {
   const link = task.link && readLink(task.link);
   const { items: notes = [] } = noteList.use();
   const note = notes.find((n) => n.id === task.note);
+  const { items: ideas = [] } = ideaList.use();
+  const idea = ideas.find((i) => i.id === task.idea);
+  const board = idea && ideas.find((i) => i.id === idea.board);
   const day = task.date && [dayText(task.date, now), timeText(task, hour24)].filter(Boolean).join(' ');
 
   const removeStep = (step: Step) => {
@@ -108,7 +112,7 @@ export function TaskDetails({ task, now, hour24, onEdit }: Props) {
         <li><AddStep onAdd={(title) => changeSteps((all) => add(all, { id: newId(), title, done: false }))} /></li>
       </ul>
 
-      {(link || task.date || note) && <hr className="border-subtle" />}
+      {(link || task.date || note || board) && <hr className="border-subtle" />}
       {link && (
         <a href={task.link} target="_blank" rel="noreferrer" className="py-row group flex items-center gap-2.5">
           {link.kind === 'pull' ? <GitPullRequest size={18} className="text-secondary shrink-0" /> : <Link2 size={18} className="text-secondary shrink-0" />}
@@ -123,6 +127,12 @@ export function TaskDetails({ task, now, hour24, onEdit }: Props) {
         <Link to="/notes" search={{ note: note.id }} className="py-row text-accent flex items-center gap-2 self-start text-sm/[1.4] font-medium hover:underline">
           <NotebookPen size={18} className="text-secondary shrink-0" />
           {note.title}
+        </Link>
+      )}
+      {board && (
+        <Link to="/ideas" search={{ board: board.id }} className="py-row text-accent flex items-center gap-2 self-start text-sm/[1.4] font-medium hover:underline">
+          <Lightbulb size={18} className="text-secondary shrink-0" />
+          {board.text}
         </Link>
       )}
     </section>

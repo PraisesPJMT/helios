@@ -9,7 +9,7 @@ const ACTIVE = { className: '!bg-accent-soft !border-accent !text-accent' };
 const TOOLS: [name: string, icon: LucideIcon, to?: LinkProps['to']][] = [
   ['Calendar', Calendar, '/calendar'],
   ['Notes', NotebookPen, '/notes'],
-  ['Ideas', Lightbulb],
+  ['Ideas', Lightbulb, '/ideas'],
   ['Tasks', ListChecks, '/tasks'],
   ['Timer and alarms', Timer, '/timer'],
   ['Developer desk', Terminal],

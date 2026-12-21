@@ -12,6 +12,7 @@ import { SearchEnginesPage } from './components/settings/SearchEnginesPage';
 import { SettingsShell } from './components/settings/SettingsShell';
 import { StoragePage } from './components/settings/StoragePage';
 import { TimerSettingsPage } from './components/settings/TimerSettingsPage';
+import { IdeasPage } from './components/ideas/IdeasPage';
 import { TasksPage } from './components/tasks/TasksPage';
 import { RingingOverlay } from './components/timer/RingingCards';
 import { TimerPage } from './components/timer/TimerPage';
@@ -55,6 +56,13 @@ const notes = createRoute({
   validateSearch: ({ note }): { note?: string } => (typeof note === 'string' ? { note } : {}),
 });
 const tasks = createRoute({ getParentRoute: () => root, path: '/tasks', component: TasksPage, validateSearch: ({ task }): { task?: string } => (typeof task === 'string' ? { task } : {}) });
+const ideas = createRoute({
+  getParentRoute: () => root,
+  path: '/ideas',
+  component: IdeasPage,
+  // A board's id, or "new" for a new one.
+  validateSearch: ({ board }): { board?: string } => (typeof board === 'string' ? { board } : {}),
+});
 const timer = createRoute({ getParentRoute: () => root, path: '/timer', component: TimerPage });
 const settings = createRoute({ getParentRoute: () => root, path: '/settings', component: SettingsShell });
 const settingsIndex = createRoute({
@@ -78,6 +86,7 @@ export const router = createRouter({
   routeTree: root.addChildren([
     home,
     calendar,
+    ideas,
     notes,
     tasks,
     timer,

@@ -59,7 +59,7 @@ export const useFolder = () => useSyncExternalStore(subscribe, () => state);
 /** Lists that are kept as JSON, and their file names. */
 export const LISTS: Record<string, string> = {
   bookmarks: 'bookmarks', engines: 'search-engines', 'ai-links': 'ai-links', quotes: 'quotes',
-  calendars: 'calendars', events: 'events', tasks: 'tasks', alarms: 'alarms', 'focus-log': 'focus-sessions',
+  calendars: 'calendars', events: 'events', tasks: 'tasks', alarms: 'alarms', 'focus-log': 'focus-sessions', ideas: 'ideas',
 };
 /** These belong to this computer: where it is, its folder, how it syncs and the timer that is running. */
 export const LOCAL = ['helios:place', 'helios:folder', 'helios:timer', 'helios:sync', 'helios:github', 'helios:drive'];
@@ -179,7 +179,9 @@ async function syncNotes(dir: Directory, index: Index): Promise<Pick<Index, 'not
   // Pictures go both ways, but are never changed or removed.
   const images = (await access<NoteImage>('note-images')) ?? [];
   const inFolder = new Set(index.images);
-  const wanted = [...plan.add, ...plan.update].flatMap(({ note }) => imagesIn(note.body)).filter((id) => !images.some((i) => i.id === id));
+  // Ideas boards keep their pictures here too.
+  const onBoards = ((await access<{ image?: string }>('ideas')) ?? []).flatMap((i) => i.image ?? []);
+  const wanted = [...[...plan.add, ...plan.update].flatMap(({ note }) => imagesIn(note.body)), ...onBoards].filter((id) => !images.some((i) => i.id === id));
   if (wanted.length > 0 || images.some((i) => !inFolder.has(i.id))) {
     const imagesDir = await notesDir.getDirectoryHandle('images', { create: true });
     for (const { id, data } of images) if (!inFolder.has(id)) await write(imagesDir, id, data);

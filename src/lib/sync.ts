@@ -17,18 +17,18 @@ export const ON_CONFLICT: Record<OnConflict, string> = { ask: 'Ask me', newest: 
 
 /** The same for every service. */
 export const syncOptions = createStore('helios:sync', {
-  notes: true, tasks: true, calendar: true, alarms: true, links: true,
+  notes: true, tasks: true, calendar: true, alarms: true, links: true, ideas: true,
   /** Starts off, so each computer can look its own way. */
   look: false,
   when: 'change' as keyof typeof WHEN,
   both: 'ask' as OnConflict,
 });
-type Group = 'notes' | 'tasks' | 'calendar' | 'alarms' | 'links' | 'look';
+type Group = 'notes' | 'tasks' | 'calendar' | 'alarms' | 'links' | 'ideas' | 'look';
 
 /** Which switch in "What syncs" each list follows. */
 const GROUPS: Record<string, Group> = {
   bookmarks: 'links', engines: 'links', 'ai-links': 'links', quotes: 'links',
-  calendars: 'calendar', events: 'calendar', tasks: 'tasks', alarms: 'alarms', 'focus-log': 'alarms',
+  calendars: 'calendar', events: 'calendar', tasks: 'tasks', alarms: 'alarms', 'focus-log': 'alarms', ideas: 'ideas',
 };
 
 /**

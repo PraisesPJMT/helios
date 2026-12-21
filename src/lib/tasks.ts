@@ -38,6 +38,8 @@ export interface Task extends Item {
   link?: string;
   /** The id of a note it belongs to. */
   note?: string;
+  /** The idea on an ideas board it was made from. */
+  idea?: string;
   details: string;
   steps: Step[];
   /** Minutes before it is due, or null for never. Left out until chosen, so it follows the timer settings. */
