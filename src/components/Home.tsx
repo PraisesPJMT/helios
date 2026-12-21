@@ -7,6 +7,7 @@ import { useClockTime } from './clock/useClockTime';
 import { AiLinks } from './home/AiLinks';
 import { Bookmarks } from './home/Bookmarks';
 import { Dock } from './home/Dock';
+import { Glance } from './home/Glance';
 import { HomeQuote } from './home/HomeQuote';
 import { SearchBar } from './home/SearchBar';
 
@@ -31,6 +32,7 @@ export function Home() {
           <ClockStage clock={clock} now={now} />
         </div>
         <SearchBar />
+        <Glance />
       </div>
       <div className="mt-auto flex items-end justify-between gap-6 pt-6">
         <div className="min-w-0 pb-2">

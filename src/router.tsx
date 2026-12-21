@@ -10,6 +10,7 @@ import { ClockPage } from './components/settings/ClockPage';
 import { QuotesPage } from './components/settings/QuotesPage';
 import { SearchEnginesPage } from './components/settings/SearchEnginesPage';
 import { SettingsShell } from './components/settings/SettingsShell';
+import { TasksPage } from './components/tasks/TasksPage';
 import { Toaster } from './components/ui/Toaster';
 import { appearanceStore, applyAppearance } from './lib/appearance';
 import { useReminders } from './lib/use-reminders';
@@ -30,7 +31,14 @@ function Root() {
 
 const root = createRootRoute({ component: Root, notFoundComponent: Home });
 const home = createRoute({ getParentRoute: () => root, path: '/', component: Home });
-const calendar = createRoute({ getParentRoute: () => root, path: '/calendar', component: CalendarPage });
+const calendar = createRoute({
+  getParentRoute: () => root,
+  path: '/calendar',
+  component: CalendarPage,
+  // The day to show beside the month, as in "2026-12-22".
+  validateSearch: ({ day }): { day?: string } => (typeof day === 'string' && /^\d{4}-\d\d-\d\d$/.test(day) ? { day } : {}),
+});
+const tasks = createRoute({ getParentRoute: () => root, path: '/tasks', component: TasksPage });
 const settings = createRoute({ getParentRoute: () => root, path: '/settings', component: SettingsShell });
 const settingsIndex = createRoute({
   getParentRoute: () => settings,
@@ -51,6 +59,7 @@ export const router = createRouter({
   routeTree: root.addChildren([
     home,
     calendar,
+    tasks,
     settings.addChildren([settingsIndex, appearance, clock, search, ai, bookmarks, quotes, calendarSettings]),
   ]),
   // Extension pages have no server, so the route lives after the #.

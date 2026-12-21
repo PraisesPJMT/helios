@@ -2,14 +2,14 @@ import { useSyncExternalStore } from 'react';
 
 export interface Toast {
   message: string;
-  undo?: () => void;
+  action?: { label: string; run: () => void };
 }
 
 let current: Toast | null = null;
 const listeners = new Set<() => void>();
 
-export function showToast(message: string, undo?: () => void) {
-  current = { message, undo };
+export function showToast(message: string, run?: () => void, label = 'Undo') {
+  current = { message, action: run && { label, run } };
   listeners.forEach((l) => l());
 }
 

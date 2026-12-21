@@ -4,7 +4,7 @@ import {
 } from './calendar';
 import { isDue, toFeedUrl } from './feeds';
 import { readIcs } from './ics';
-import { dueReminders, nextReminder, reminderAt } from './reminders';
+import { dueReminders, eventReminders, nextReminder, reminderAt } from './reminders';
 
 const event = (over: Partial<CalendarEvent> = {}): CalendarEvent => ({
   id: 'e', calendar: 'c', title: 'Stand-up', date: '2026-12-21', start: 690, end: 705, remind: 10, saved: 0, ...over,
@@ -69,12 +69,12 @@ describe('reminders', () => {
   it('waits for the nearest one, skipping hidden calendars', () => {
     const events = [event(), event({ id: 'soon', calendar: 'hidden', start: 660 })];
     const calendars = [{ id: 'c', name: 'C', kind: 'helios' as const, shown: true }, { id: 'hidden', name: 'H', kind: 'helios' as const, shown: false }];
-    expect(nextReminder(events, calendars, at(10))).toBe(at(11, 20));
-    expect(nextReminder(events, undefined, at(10))).toBe(at(10, 50));
-    expect(nextReminder(events, calendars, at(12))).toBeNull();
+    expect(nextReminder(eventReminders(events, calendars), at(10))).toBe(at(11, 20));
+    expect(nextReminder(eventReminders(events, undefined), at(10))).toBe(at(10, 50));
+    expect(nextReminder(eventReminders(events, calendars), at(12))).toBeNull();
   });
   it('shows each once, and late only while the event lasts', () => {
-    const due = (last: number, now: number, e = event()) => dueReminders([e], undefined, last, now).length;
+    const due = (last: number, now: number, e = event()) => dueReminders(eventReminders([e], undefined), last, now).length;
     expect(due(at(10), at(11, 20))).toBe(1);
     expect(due(at(11, 20), at(11, 21))).toBe(0);
     expect(due(at(10), at(11, 40))).toBe(1);

@@ -1,7 +1,8 @@
+import { useSearch } from '@tanstack/react-router';
 import { ChevronLeft, ChevronRight, Pencil } from 'lucide-react';
 import { useState } from 'react';
 import {
-  addMonths, calendarList, calendarOptions, type CalendarEvent, dayKey, dayName, eventList, eventsOn, eventTime, feedList, MONTHS,
+  addMonths, calendarList, calendarOptions, type CalendarEvent, dayKey, dayName, eventList, eventsOn, eventTime, feedList, fromKey, MONTHS,
   monthName, monthWeeks, type Occurrence, WEEKDAYS, weekdays, weekNumber,
 } from '@/lib/calendar';
 import { clockStore } from '@/lib/clock';
@@ -25,9 +26,12 @@ export function CalendarPage() {
   const { failed, items: own = [] } = eventList.use();
   const { items: feeds = [] } = feedList.use();
 
+  const { day: askedDay } = useSearch({ from: '/calendar' });
+  const asked = askedDay ? fromKey(askedDay) : null;
+
   // Null follows the real date, so a tab left open overnight is still right.
-  const [shownMonth, setMonth] = useState<Date | null>(null);
-  const [shownDay, setDay] = useState<Date | null>(null);
+  const [shownMonth, setMonth] = useState<Date | null>(asked);
+  const [shownDay, setDay] = useState<Date | null>(asked);
   const [editing, setEditing] = useState<Editing | null>(null);
   const [added, setAdded] = useState<string | null>(null);
 

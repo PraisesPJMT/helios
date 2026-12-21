@@ -25,17 +25,17 @@ export function Toaster() {
           className="bg-primary text-canvas rounded-card pointer-events-auto flex items-center gap-[18px] px-[18px] py-3 text-sm/[1.4] font-medium shadow-lg"
         >
           {toast.message}
-          {toast.undo && (
+          {toast.action && (
             <button
               type="button"
               onClick={() => {
-                toast.undo?.();
                 setHeld(false);
                 hideToast();
+                toast.action?.run();
               }}
               className="border-canvas rounded-chip focus-visible:outline-canvas -outline-offset-4 cursor-pointer border px-3 py-1.5"
             >
-              Undo
+              {toast.action.label}
             </button>
           )}
         </div>
