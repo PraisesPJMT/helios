@@ -34,7 +34,7 @@ export function HomeQuote() {
       title="Next quote"
       onPointerEnter={(e) => e.pointerType === 'mouse' && next()}
       onClick={next}
-      className="absolute top-[30px] right-8 flex max-w-[min(460px,45%)] cursor-pointer flex-col items-end gap-1 text-right"
+      className="flex cursor-pointer flex-col items-end gap-1 text-right"
     >
       <span className="text-[17px]/[1.45] text-balance">“{quote.text}”</span>
       {quote.author && <span className="text-secondary text-[13px]/[1.4] font-medium">{quote.author}</span>}

@@ -11,7 +11,7 @@ export function AiLinks() {
   const { items = [] } = aiList.use();
   if (!onHome || items.length === 0) return null;
   return (
-    <nav aria-label="AI links" className="absolute top-7 left-8 max-w-[45%]">
+    <nav aria-label="AI links">
       <ul className="flex flex-wrap gap-1.5">
         {items.map(({ id, name, url }) => (
           <li key={id} className="group relative">

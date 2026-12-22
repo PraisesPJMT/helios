@@ -21,6 +21,7 @@ import { ShortcutsPage } from './components/settings/ShortcutsPage';
 import { SnippetsPage } from './components/settings/SnippetsPage';
 import { StoragePage } from './components/settings/StoragePage';
 import { TimerSettingsPage } from './components/settings/TimerSettingsPage';
+import { WidgetsPage } from './components/settings/WidgetsPage';
 import { IdeasPage } from './components/ideas/IdeasPage';
 import { TasksPage } from './components/tasks/TasksPage';
 import { RingingOverlay } from './components/timer/RingingCards';
@@ -65,6 +66,8 @@ const home = createRoute({
   getParentRoute: () => root,
   path: '/',
   component: Home,
+  // "Arrange on Home" outlines each widget so it can be hidden.
+  validateSearch: ({ arrange }): { arrange?: boolean } => (arrange === true || arrange === 'true' ? { arrange: true } : {}),
   // A new install starts with first run.
   beforeLoad: () => {
     if (!firstRunStore.get().done) throw redirect({ to: '/welcome', replace: true });
@@ -111,6 +114,7 @@ const settingsIndex = createRoute({
 });
 const appearance = createRoute({ getParentRoute: () => settings, path: '/appearance', component: AppearancePage });
 const clock = createRoute({ getParentRoute: () => settings, path: '/clock', component: ClockPage });
+const widgets = createRoute({ getParentRoute: () => settings, path: '/widgets', component: WidgetsPage });
 const search = createRoute({ getParentRoute: () => settings, path: '/search-engines', component: SearchEnginesPage });
 const ai = createRoute({ getParentRoute: () => settings, path: '/ai-links', component: AiLinksPage });
 const bookmarks = createRoute({ getParentRoute: () => settings, path: '/bookmarks', component: BookmarksPage });
@@ -132,7 +136,7 @@ export const router = createRouter({
     tasks,
     timer,
     desk,
-    settings.addChildren([settingsIndex, appearance, clock, search, ai, bookmarks, quotes, calendarSettings, timerSettings, deskSettings, snippets, storage, shortcuts]),
+    settings.addChildren([settingsIndex, appearance, clock, widgets, search, ai, bookmarks, quotes, calendarSettings, timerSettings, deskSettings, snippets, storage, shortcuts]),
   ]),
   // Extension pages have no server, so the route lives after the #.
   history: createHashHistory(),

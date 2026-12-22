@@ -17,6 +17,13 @@ const CLOSE_AFTER = 200;
 export function Dock() {
   const { home } = calendarOptions.use();
   const on = useToolsOn();
+  // With every tool off, the gear stands alone.
+  if (home === 'off' && !Object.values(on).some(Boolean))
+    return (
+      <Link to="/settings/appearance" aria-label="Settings" title="Settings" className={TILE}>
+        <Settings size={20} />
+      </Link>
+    );
   return (
     <div className="relative shrink-0">
       <nav aria-label="Tools" className="bg-surface border-subtle rounded-card flex items-center gap-0.5 border p-[5px]">

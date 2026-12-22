@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { type LinkProps, useNavigate } from '@tanstack/react-router';
 import {
-  Bookmark, Calendar, Clock, Command, Eye, GitPullRequest, Home, Keyboard, KeyRound, Lightbulb, ListChecks, type LucideIcon, NotebookPen, Palette as PaletteIcon,
+  Bookmark, Calendar, Clock, Command, Eye, GitPullRequest, Home, Keyboard, KeyRound, LayoutGrid, Lightbulb, ListChecks, type LucideIcon, NotebookPen, Palette as PaletteIcon,
   Plus, Quote, RefreshCw, Search, Sparkles, SunMoon, Terminal, Timer,
 } from 'lucide-react';
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react';
@@ -57,6 +57,7 @@ const PLACES: { title: string; to: To; icon: LucideIcon; also: string[]; shortcu
   { title: 'Developer desk', to: '/desk', icon: Terminal, also: ['github', 'pull', 'requests', 'jwt', 'regex', 'snippets'], shortcut: 'desk' },
   { title: 'Appearance settings', to: '/settings/appearance', icon: PaletteIcon, also: ['theme', 'dark', 'light', 'accent', 'colour', 'color'], shortcut: 'settings' },
   { title: 'Clock settings', to: '/settings/clock', icon: Clock, also: ['face', 'arc', '24'] },
+  { title: 'Widget settings', to: '/settings/widgets', icon: LayoutGrid, also: ['widgets', 'hide', 'home', 'dock', 'arrange'] },
   { title: 'Search engine settings', to: '/settings/search-engines', icon: Search, also: ['google', 'suggestions'] },
   { title: 'AI link settings', to: '/settings/ai-links', icon: Sparkles, also: ['assistant', 'claude', 'chatgpt'] },
   { title: 'Bookmark settings', to: '/settings/bookmarks', icon: Bookmark, also: ['links', 'import'] },

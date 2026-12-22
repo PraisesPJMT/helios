@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { ALARM_CALENDAR, alarmList, ringsBetween } from '@/lib/alarms';
 import { calendarOptions, type Occurrence, upcoming } from '@/lib/calendar';
 import { appearanceStore, dayArc, dayTimes, placeStore } from '@/lib/appearance';
@@ -28,10 +29,14 @@ interface Props {
   now: Date;
   /** Small previews leave the times out, as they would be too small to read. */
   preview?: boolean;
+  /** False shows the arc alone, for a Home with the clock turned off. */
+  face?: boolean;
+  /** Wraps the face, as "Arrange on Home" does to outline it. */
+  around?: (face: ReactNode) => ReactNode;
 }
 
 /** The clock with the day arc around it, as wide as its container. */
-export function ClockStage({ clock, now, preview }: Props) {
+export function ClockStage({ clock, now, preview, face = true, around = (f) => f }: Props) {
   const { arcStyle, dayArc: hasArc } = clock;
   const room = hasArc ? ROOM[arcStyle] : NO_ARC;
   // On Loop every face sits a little higher, to clear the moon when it passes below.
@@ -50,16 +55,19 @@ export function ClockStage({ clock, now, preview }: Props) {
           bottom: `${(360 - room.bottom) / 3.6}%`,
         }}
       >
-        {clock.kind === 'digital' ? (
-          <div className={hasArc && (clock.digital === 'classic' || arcStyle === 'loop') ? 'pb-3.5' : ''}>
-            <DigitalClock face={clock.digital} now={now} settings={clock} />
-          </div>
-        ) : (
-          <div className={`flex flex-col items-center gap-[15px] ${!hasArc ? '' : arcStyle === 'loop' ? 'pb-3.5' : 'pb-2'}`}>
-            <AnalogClock face={clock.analog} now={now} settings={clock} className="size-[185px]" />
-            {clock.date && <DateLine now={now} />}
-          </div>
-        )}
+        {face &&
+          around(
+            clock.kind === 'digital' ? (
+              <div className={hasArc && (clock.digital === 'classic' || arcStyle === 'loop') ? 'pb-3.5' : ''}>
+                <DigitalClock face={clock.digital} now={now} settings={clock} />
+              </div>
+            ) : (
+              <div className={`flex flex-col items-center gap-[15px] ${!hasArc ? '' : arcStyle === 'loop' ? 'pb-3.5' : 'pb-2'}`}>
+                <AnalogClock face={clock.analog} now={now} settings={clock} className="size-[185px]" />
+                {clock.date && <DateLine now={now} />}
+              </div>
+            ),
+          )}
       </Fit>
     </div>
   );

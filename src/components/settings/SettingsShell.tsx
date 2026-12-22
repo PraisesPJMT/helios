@@ -9,7 +9,7 @@ import { AppRail } from '../AppRail';
 const SECTIONS: { name: string; icon: LucideIcon; to?: LinkProps['to'] }[] = [
   { name: 'Appearance', icon: Palette, to: '/settings/appearance' },
   { name: 'Clock', icon: Clock, to: '/settings/clock' },
-  { name: 'Widgets', icon: LayoutGrid },
+  { name: 'Widgets', icon: LayoutGrid, to: '/settings/widgets' },
   { name: 'Search engines', icon: Search, to: '/settings/search-engines' },
   { name: 'AI links', icon: Sparkles, to: '/settings/ai-links' },
   { name: 'Bookmarks', icon: Bookmark, to: '/settings/bookmarks' },
