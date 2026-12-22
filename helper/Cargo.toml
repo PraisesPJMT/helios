@@ -1,0 +1,14 @@
+[package]
+name = "helios-helper"
+version = "1.0.0"
+edition = "2021"
+description = "Lets Helios in Firefox keep its files in a folder you choose."
+license = "MIT"
+
+# No dependencies, so it builds anywhere Rust does and stays small.
+[dependencies]
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true

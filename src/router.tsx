@@ -1,3 +1,4 @@
+import { HelperChooser } from './components/folder/HelperChooser';
 import { createHashHistory, createRootRoute, createRoute, createRouter, lazyRouteComponent, Outlet, redirect } from '@tanstack/react-router';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { useEffect, useLayoutEffect } from 'react';
@@ -50,6 +51,7 @@ function Root() {
       <RingingOverlay />
       <Palette />
       <ShortcutHelp />
+      <HelperChooser />
       <Toaster />
     </QueryClientProvider>
   );

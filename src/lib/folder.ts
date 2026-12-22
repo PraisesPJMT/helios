@@ -1,8 +1,11 @@
 import { useSyncExternalStore } from 'react';
 import type { Item } from './list';
+import { usesHelper } from './helper';
+import { chooseWithHelper } from './helper-chooser';
 import { access, changeSaved as change } from './list-store';
 import { newId } from './lists';
 import { isItems, merge, same } from './merge';
+import { NativeDirectory, type NativeFile } from './native-folder';
 import { hash, planNotes, type Synced } from './note-sync';
 import { imagesIn, type Note, type NoteImage, toFile, unsavedEdits } from './notes';
 import { onSaved } from './saved';
@@ -26,8 +29,9 @@ const changeSaved = <T>(key: string, how: (saved: T[] | undefined) => T[]) => ch
 
 const READ_WRITE: Mode = { mode: 'readwrite' };
 
-/** Firefox does not let a page write to a folder. */
-export const canUseFolder = () => typeof window.showDirectoryPicker === 'function';
+/** Chrome has a folder window. Firefox does not let a page write to a folder, so it goes through the Helios helper. */
+const hasPicker = () => typeof window.showDirectoryPicker === 'function';
+export const canUseFolder = () => hasPicker() || usesHelper();
 
 /** Known without opening the folder, so it can be shown at once. */
 export const folderInfo = createStore('helios:folder', { name: '', files: 0, bytes: 0, askedAt: 0 });
@@ -43,6 +47,8 @@ interface FolderState {
 }
 let state: FolderState = { busy: false, waiting: false };
 let folder: Directory | undefined;
+/** The folder reached through the helper, which can say where it is and open it. */
+export const helperFolder = () => (folder instanceof NativeDirectory ? folder : undefined);
 const listeners = new Set<() => void>();
 const set = (patch: Partial<FolderState>) => {
   state = { ...state, ...patch };
@@ -187,8 +193,10 @@ async function syncNotes(dir: Directory, index: Index): Promise<Pick<Index, 'not
     for (const { id, data } of images) if (!inFolder.has(id)) await write(imagesDir, id, data);
     images.forEach((i) => inFolder.add(i.id));
     for (const id of new Set(wanted)) {
-      const data = await imagesDir.getFileHandle(id).then((f) => f.getFile()).catch(() => undefined);
-      if (!data) continue;
+      const file: Blob | NativeFile | undefined = await imagesDir.getFileHandle(id).then((f) => f.getFile()).catch(() => undefined);
+      if (!file) continue;
+      // Through the helper, a file is read only when asked; a picture is kept whole.
+      const data = file instanceof Blob ? file : new Blob([await file.arrayBuffer()], { type: file.type });
       await changeSaved<NoteImage>('note-images', (all = []) => (all.some((i) => i.id === id) ? all : [...all, { id, data }]));
       inFolder.add(id);
     }
@@ -299,7 +307,7 @@ export async function syncFolder() {
       await saveIndex({ ...index, ...notes });
       const rest = await syncJson(dir, index);
       await saveIndex({ ...index, ...notes, json: rest.json });
-      folderInfo.set({ name: dir.name, files: files + Object.keys(rest.json).length, bytes: bytes + rest.bytes });
+      folderInfo.set({ name: nameOf(dir), files: files + Object.keys(rest.json).length, bytes: bytes + rest.bytes });
     });
     set({ busy: false, status: 'ready' });
   } catch (error) {
@@ -316,14 +324,22 @@ export async function syncFolder() {
 // ---- Choosing it
 
 interface Saved extends Item {
-  handle: FileSystemDirectoryHandle;
+  /** Chrome's own handle. */
+  handle?: FileSystemDirectoryHandle;
+  /** Firefox: the folder's whole path, for the helper. */
+  path?: string;
 }
+
+const fromSaved = (saved?: Saved): Directory | undefined =>
+  saved?.path ? (new NativeDirectory(saved.path) as unknown as Directory) : (saved?.handle as Directory | undefined);
+const nameOf = (dir: Directory) => (dir instanceof NativeDirectory ? dir.root : dir.name);
 
 /**
  * Lets the person choose a folder. False when they close the window without choosing. Call it straight from a click.
  * With `inside`, a folder of that name is made in the one chosen, unless the chosen one already has that name.
  */
 export async function chooseFolder(inside?: string): Promise<boolean> {
+  if (!hasPicker()) return usesHelper() ? chooseWithHelper(inside) : false;
   let picked: Directory;
   try {
     picked = (await window.showDirectoryPicker!({ ...READ_WRITE, id: 'helios', startIn: 'documents' })) as Directory;
@@ -332,19 +348,30 @@ export async function chooseFolder(inside?: string): Promise<boolean> {
     throw error;
   }
   if (inside && picked.name !== inside) picked = (await picked.getDirectoryHandle(inside, { create: true })) as Directory;
+  await adopt(picked, { id: 'folder', handle: picked });
+  return true;
+}
+
+/** Firefox: uses the folder at this whole path through the helper, and makes it if it is not there. */
+export async function adoptHelperFolder(path: string) {
+  const picked = new NativeDirectory(path);
+  await picked.ensure();
+  await adopt(picked as unknown as Directory, { id: 'folder', path });
+}
+
+async function adopt(picked: Directory, saved: Saved) {
   const same = folder ? await folder.isSameEntry(picked).catch(() => false) : false;
   if (!same) {
     await alone(async () => {
       // A new folder starts from nothing: the first round joins what it holds with what is here.
       await saveIndex(EMPTY);
-      await access<Saved>('folder', () => [{ id: 'folder', handle: picked }]);
+      await access<Saved>('folder', () => [saved]);
     });
   }
   folder = picked;
-  folderInfo.set({ name: picked.name });
+  folderInfo.set({ name: nameOf(picked) });
   set({ status: 'ready' });
   await syncFolder();
-  return true;
 }
 
 /** Asks for the folder again after a restart. Call it straight from a click. */
@@ -377,7 +404,7 @@ export function watchFolder() {
     if (document.visibilityState === 'visible') soon();
   };
   void (async () => {
-    folder = (await access<Saved>('folder'))?.[0]?.handle as Directory | undefined;
+    folder = fromSaved((await access<Saved>('folder'))?.[0]);
     if (!folder) return set({ status: 'none' });
     const allowed = await folder.queryPermission(READ_WRITE);
     set({ status: allowed === 'granted' ? 'ready' : 'ask' });

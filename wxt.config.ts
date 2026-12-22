@@ -14,7 +14,8 @@ export default defineConfig({
     permissions: browser === 'firefox' ? ['alarms', 'identity'] : ['alarms', 'identity', 'offscreen'],
     // Nothing else is asked for at install. Each of these is requested when its feature is turned on.
     ...(browser === 'firefox'
-      ? { optional_permissions: ['bookmarks', 'notifications', ...SITES] } // Manifest V2 lists sites here too.
+      ? // Manifest V2 lists sites here too. Firefox talks to the Helios helper, as it cannot write to a folder itself.
+        { optional_permissions: ['bookmarks', 'notifications', 'nativeMessaging', ...SITES] }
       : { optional_permissions: ['bookmarks', 'notifications'], optional_host_permissions: SITES }),
     ...(browser === 'firefox' && {
       browser_specific_settings: {

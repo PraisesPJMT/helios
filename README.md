@@ -84,12 +84,29 @@ WXT_UNSPLASH_KEY=abc123...
 
 3. Start Helios again. A new app may ask Unsplash for 50 pictures an hour, and Helios asks for one a day on each computer.
 
+## The Firefox helper
+
+Firefox does not let extensions write to a folder, so in Firefox Helios asks a small program, the Helios helper, to do it. It is in `helper/`, written in Rust with no dependencies. It answers only Helios (`helios@praisespjmt`), and only reads and writes inside the folder Helios names. It never removes a folder.
+
+To try it from this repository:
+
+```sh
+npm run build:helper
+./helper/target/release/helios-helper install
+```
+
+`install` copies it to `~/.local/share/helios` (macOS: `~/Library/Application Support/Helios`, Windows: `%LOCALAPPDATA%\Helios`) and tells Firefox where it is. `uninstall` takes it away again and leaves the Helios folder alone.
+
+People get it from **Download helper** in Helios, which points at a GitHub release named `helper-v` plus the version in `src/lib/helper.ts`. Pushing a tag such as `helper-v1.0.0` builds it for Linux, macOS and Windows (`.github/workflows/helper.yml`). Change the version in `src/lib/helper.ts`, `helper/Cargo.toml` and the tag together.
+
 ## Check it
 
 ```sh
 npm run typecheck
+npm run build:helper  # npm test talks to the real helper when it is built
 npm test
 npm run build
+cargo test --manifest-path helper/Cargo.toml
 ```
 
 Built with [WXT](https://wxt.dev), React, TypeScript and Tailwind CSS.

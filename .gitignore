@@ -11,3 +11,4 @@ web-ext.config.ts
 .claude/settings.local.json
 .vscode/*
 !.vscode/extensions.json
+helper/target

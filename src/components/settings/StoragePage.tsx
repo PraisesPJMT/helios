@@ -1,7 +1,7 @@
 import { FolderClosed, Globe } from 'lucide-react';
 import { useState } from 'react';
 import { dayKey } from '@/lib/calendar';
-import { allowFolder, canUseFolder, chooseFolder, everything, folderInfo, leaveFolder, syncFolder, useFolder } from '@/lib/folder';
+import { allowFolder, canUseFolder, chooseFolder, everything, folderInfo, helperFolder, leaveFolder, syncFolder, useFolder } from '@/lib/folder';
 import { showToast } from '@/lib/toast';
 import { zip } from '@/lib/zip';
 import { Problem } from '../sync/parts';
@@ -26,6 +26,8 @@ export function StoragePage() {
   const [error, setError] = useState('');
   const possible = canUseFolder();
   const chosen = status !== undefined && status !== 'none';
+  // Through the helper, Helios knows where the folder is and can open it.
+  const native = chosen ? helperFolder() : undefined;
 
   const run = (work: () => Promise<unknown>) => async () => {
     setError('');
@@ -61,6 +63,7 @@ export function StoragePage() {
           {status === 'ask' && <Button look="primary" onClick={run(allowFolder)}>Allow access</Button>}
           {status === 'failed' && <Button look="primary" disabled={busy} onClick={run(syncFolder)}>Try again</Button>}
           {possible && <Button look={chosen ? 'secondary' : 'primary'} onClick={run(chooseFolder)}>{chosen ? 'Change folder' : 'Choose a folder'}</Button>}
+          {native && status === 'ready' && <Button onClick={run(() => native.open())}>Open</Button>}
           {chosen && (
             <Button
               look="ghost"
@@ -75,11 +78,17 @@ export function StoragePage() {
         </div>
       </section>
       {status === 'ask' && <Problem>The browser asks for the folder again after a restart. Nothing was lost. Press Allow access and Helios catches up.</Problem>}
-      {status === 'failed' && <Problem>The folder did not answer. It may have been moved or be on a drive that is not connected. Your work is safe in this browser.</Problem>}
+      {status === 'failed' && (
+        <Problem>
+          {native
+            ? 'The Helios helper or the folder did not answer. The helper may have been removed, or the folder moved. Your work is safe in this browser. Press Try again, or Change folder to install the helper again.'
+            : 'The folder did not answer. It may have been moved or be on a drive that is not connected. Your work is safe in this browser.'}
+        </Problem>
+      )}
       {error && <Problem>{error}</Problem>}
       {chosen && (
         <p className="text-tertiary text-[15px]/[1.45]">
-          You can edit the notes in any app and Helios follows. The JSON files are a copy to read or to move to another browser: Helios writes them, but does not read changes made to them.
+          You can edit the notes in any app and Helios follows. Lists and settings are JSON files: a change made to them in the folder, or by another browser that uses it, is joined with what is here.
         </p>
       )}
       <SyncCards inFolder={status === 'ready'} />

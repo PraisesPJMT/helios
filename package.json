@@ -13,6 +13,7 @@
     "zip:firefox": "wxt zip -b firefox",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "build:helper": "cargo build --release --manifest-path helper/Cargo.toml",
     "postinstall": "wxt prepare"
   },
   "dependencies": {
