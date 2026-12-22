@@ -1,7 +1,7 @@
 import { Copy, FolderClosed, LockKeyhole, Plus, RefreshCw } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { github } from '@/lib/github';
-import { askCode, type Code, GitHubError, INSTALL, listRepos, NEW_REPO, readLogin, type Repo, signOut, waitForSignIn } from '@/lib/github-api';
+import { type App, askCode, type Code, GitHubError, INSTALL, listRepos, NEW_REPO, readLogin, type Repo, signOut, SYNC_APP, waitForSignIn } from '@/lib/github-api';
 import { useNow } from '@/lib/use-now';
 import { Button } from '../ui/controls';
 import { Dialog } from '../ui/Dialog';
@@ -49,7 +49,8 @@ export function ConnectGitHub({ onClose }: { onClose: () => void }) {
   );
 }
 
-function EnterCode({ onDone, onClose }: { onDone: (login: string) => void; onClose: () => void }) {
+/** Signs in to one of Helios's GitHub apps. */
+export function EnterCode({ app = SYNC_APP, onDone, onClose }: { app?: App; onDone: (login: string) => void; onClose: () => void }) {
   const now = useNow('second').getTime();
   const [code, setCode] = useState<Code>();
   const [problem, setProblem] = useState('');
@@ -60,9 +61,9 @@ function EnterCode({ onDone, onClose }: { onDone: (login: string) => void; onClo
     setCode(undefined);
     setProblem('');
     void (async () => {
-      const asked = await askCode(stop.signal);
+      const asked = await askCode(stop.signal, app);
       setCode(asked);
-      if (await waitForSignIn(asked, stop.signal)) onDone(await readLogin());
+      if (await waitForSignIn(asked, stop.signal, app)) onDone(await readLogin(app));
       else setProblem('The code was not used. It may have run out, or GitHub was told no. Get a new one to try again.');
     })().catch((error) => {
       if (!stop.signal.aborted) setProblem(explain(error));

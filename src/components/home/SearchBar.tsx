@@ -4,10 +4,12 @@ import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import { aiList, aiOptions, engineList, searchOptions } from '@/lib/lists';
 import { findNotes, noteList } from '@/lib/notes';
 import { open as openTasks, taskList } from '@/lib/tasks';
+import { openPalette } from '@/lib/palette';
 import { askable, queryUrl, readQuery } from '@/lib/search';
+import { keysOf, keysText, shortcutStore } from '@/lib/shortcuts';
 import { suggest } from '@/lib/suggest';
 import { EngineDialog } from '../lists/EngineDialog';
-import { Chip } from '../ui/controls';
+import { Chip, KeyCap } from '../ui/controls';
 import { SiteIcon } from '../ui/SiteIcon';
 
 export function SearchBar() {
@@ -23,6 +25,7 @@ export function SearchBar() {
   const [adding, setAdding] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const listId = useId();
+  const paletteKeys = keysText(keysOf('palette', shortcutStore.use()));
 
   const chosen = engines.find((e) => e.id === chosenId);
   const query = readQuery(text, engines, chosen, askOn ? askable(assistants) : undefined);
@@ -115,6 +118,17 @@ export function SearchBar() {
           onKeyDown={onKeyDown}
           className="placeholder:text-tertiary min-w-0 flex-1 bg-transparent text-[17px] outline-none"
         />
+        {paletteKeys && (
+          <button
+            type="button"
+            title="Search and commands"
+            aria-label={`Search and commands, ${paletteKeys}`}
+            onClick={() => openPalette(text)}
+            className="hidden shrink-0 cursor-pointer sm:block"
+          >
+            <KeyCap>{paletteKeys}</KeyCap>
+          </button>
+        )}
         <button
           type="submit"
           aria-label="Search"

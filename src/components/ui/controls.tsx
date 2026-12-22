@@ -70,3 +70,12 @@ export function SettingRow({ title, detail, checked, onChange }: SettingRowProps
     </label>
   );
 }
+
+/** Keys as printed on a key cap, such as "⌘ K" or "esc". */
+export function KeyCap({ children }: { children: ReactNode }) {
+  return (
+    <kbd className="bg-inset border-subtle rounded-chip text-secondary shrink-0 border px-[7px] py-0.5 font-mono text-xs/[1.5] whitespace-nowrap">
+      {children}
+    </kbd>
+  );
+}

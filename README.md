@@ -36,6 +36,23 @@ WXT_GITHUB_APP=helios-yourname
 
 7. Start Helios again and open **Settings → Storage and sync → Connect GitHub**.
 
+## Developer desk
+
+The desk reads pull requests and checks through a second GitHub App, separate from sync, so it can read your work repositories without being able to change them.
+
+1. Make another GitHub App as above, with **Enable Device Flow** ticked and **Webhook** off.
+2. Under **Repository permissions**, set **Pull requests**, **Checks** and **Commit statuses** to **Read-only**. Leave **Contents** at **No access**.
+3. Put its Client ID and name in `.env`:
+
+```sh
+WXT_GITHUB_DESK_CLIENT_ID=Iv23...
+WXT_GITHUB_DESK_APP=helios-desk-yourname
+```
+
+4. Start Helios again and press **Connect GitHub** on the desk. Pull requests in public repositories show at once. For private ones, press **Choose repositories** and install the app on them.
+
+The desk's other tools need no account.
+
 ## Google Drive sync
 
 Signing in goes through a Google client that you register once. Helios asks only for the `drive.file` scope, so it sees only the files it made.

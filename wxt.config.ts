@@ -1,7 +1,7 @@
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'wxt';
 
-// Search suggestions, calendar addresses and signing in to GitHub. Helios only ever asks for the one site it needs.
+// Search suggestions, calendar addresses, signing in to GitHub and the desk's local servers. Helios only ever asks for the one site it needs.
 const SITES = ['https://*/*', 'http://*/*'];
 
 export default defineConfig({

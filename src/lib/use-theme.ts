@@ -1,4 +1,4 @@
-import { activeTheme, appearanceStore, placeStore } from './appearance';
+import { activeTheme, appearanceStore, placeStore, switchStore } from './appearance';
 import { isFocusing, timerStore } from './timer';
 import { useMedia } from './use-media';
 import { useNow } from './use-now';
@@ -9,5 +9,6 @@ export function useTheme() {
   const { place } = placeStore.use();
   const systemDark = useMedia('(prefers-color-scheme: dark)');
   const timer = timerStore.use();
-  return activeTheme(appearance, useNow(), systemDark, place, isFocusing(timer) ? timer.focus.began : undefined);
+  const switched = switchStore.use().while;
+  return activeTheme(appearance, useNow(), systemDark, place, isFocusing(timer) ? timer.focus.began : undefined, switched);
 }

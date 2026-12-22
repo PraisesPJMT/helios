@@ -108,6 +108,8 @@ export const savePlan = (bells: Bell[], { tasks, quiet, quietFrom, quietTo }: Ti
 const LATE = 60 * 60_000;
 /** Tells what belongs to the timer tool from an event. */
 export const BELL_PREFIX = 'bell:';
+/** A failed check on a pull request, from the developer desk. The rest of the id is its address. */
+export const DESK_PREFIX = 'desk:';
 
 export const alarmReminders = (alarms: Alarm[], now: number): Reminder[] =>
   alarms.flatMap((alarm) => {

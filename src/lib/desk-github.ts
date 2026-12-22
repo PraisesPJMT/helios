@@ -1,0 +1,180 @@
+import { browser } from 'wxt/browser';
+import { ask, DESK_APP } from './github-api';
+import { access } from './list-store';
+import { DESK_PREFIX } from './reminders';
+import type { Task } from './tasks';
+import { finish, open } from './tasks';
+
+/** What a pull request's checks add up to. none: it has no checks. */
+export type Checks = 'failing' | 'running' | 'passing' | 'none';
+
+export interface Pull {
+  url: string;
+  title: string;
+  repo: string;
+  number: number;
+  draft: boolean;
+  /** The commit the checks ran on, so a new push is a new result. */
+  sha: string;
+  checks: Checks;
+  failing: number;
+}
+
+export interface Desk {
+  login: string;
+  reviews: Pull[];
+  mine: Pull[];
+}
+
+export const REVIEWS = 'is:pr is:open archived:false review-requested:@me';
+export const MINE = 'is:pr is:open archived:false author:@me';
+const SHOWN = 20;
+
+const QUERY = `query($reviews: String!, $mine: String!) {
+  viewer { login }
+  reviews: search(query: $reviews, type: ISSUE, first: ${SHOWN}) { nodes { ...pull } }
+  mine: search(query: $mine, type: ISSUE, first: ${SHOWN}) { nodes { ...pull } }
+}
+fragment pull on PullRequest {
+  url title number isDraft
+  repository { name }
+  commits(last: 1) { nodes { commit { oid statusCheckRollup { contexts(first: 100) { nodes {
+    __typename ... on CheckRun { status conclusion } ... on StatusContext { state }
+  } } } } } }
+}`;
+
+interface Context {
+  __typename: string;
+  status?: string;
+  conclusion?: string | null;
+  state?: string;
+}
+
+interface PullNode {
+  url?: string;
+  title: string;
+  number: number;
+  isDraft: boolean;
+  repository: { name: string };
+  commits: { nodes: { commit: { oid: string; statusCheckRollup: { contexts: { nodes: Context[] } } | null } }[] };
+}
+
+const FAILED = ['FAILURE', 'TIMED_OUT', 'CANCELLED', 'ACTION_REQUIRED', 'STARTUP_FAILURE', 'ERROR'];
+
+/** Sums up a commit's checks: one failure is enough, then anything still going. */
+export function sumChecks(contexts: Context[]): { checks: Checks; failing: number } {
+  let failing = 0;
+  let running = 0;
+  for (const c of contexts) {
+    if (c.__typename === 'CheckRun') {
+      if (c.status !== 'COMPLETED') running++;
+      else if (FAILED.includes(c.conclusion ?? '')) failing++;
+    } else if (c.state === 'PENDING' || c.state === 'EXPECTED') running++;
+    else if (FAILED.includes(c.state ?? '')) failing++;
+  }
+  return { checks: failing ? 'failing' : running ? 'running' : contexts.length ? 'passing' : 'none', failing };
+}
+
+export function readPulls(nodes: (PullNode | Record<string, never>)[]): Pull[] {
+  return nodes.filter((n): n is PullNode => 'url' in n && !!n.url).map((n) => {
+    const commit = n.commits.nodes[0]?.commit;
+    return {
+      url: n.url!, title: n.title, repo: n.repository.name, number: n.number, draft: n.isDraft, sha: commit?.oid ?? '',
+      ...sumChecks(commit?.statusCheckRollup?.contexts.nodes ?? []),
+    };
+  });
+}
+
+interface Answer<T> {
+  data?: T;
+  errors?: { message: string }[];
+}
+
+async function graphql<T>(query: string, variables: Record<string, unknown>): Promise<T> {
+  const answer = await ask<Answer<T>>('/graphql', 'POST', { query, variables }, DESK_APP);
+  if (!answer.data) throw new Error(answer.errors?.[0]?.message ?? 'GitHub gave no answer');
+  return answer.data;
+}
+
+export async function readDesk(): Promise<Desk> {
+  const data = await graphql<{ viewer: { login: string }; reviews: { nodes: PullNode[] }; mine: { nodes: PullNode[] } }>(QUERY, { reviews: REVIEWS, mine: MINE });
+  return { login: data.viewer.login, reviews: readPulls(data.reviews.nodes), mine: readPulls(data.mine.nodes) };
+}
+
+/** How many repositories the desk can see, or "all" when the person let it see every one. */
+export async function countRepos(): Promise<number | 'all'> {
+  const { installations } = await ask<{ installations: { id: number; repository_selection: string }[] }>('/user/installations?per_page=100', 'GET', undefined, DESK_APP);
+  if (installations.some((i) => i.repository_selection === 'all')) return 'all';
+  let total = 0;
+  for (const { id } of installations) {
+    total += (await ask<{ total_count: number }>(`/user/installations/${id}/repositories?per_page=1`, 'GET', undefined, DESK_APP)).total_count;
+  }
+  return total;
+}
+
+// ---- Alerts
+
+const SEEN = 'desk-seen';
+/** Enough to remember every failure on open pull requests. */
+const KEEP = 200;
+
+export const failureKey = (pull: Pull) => `${pull.url}@${pull.sha}`;
+
+/**
+ * The failures not yet told about. The first time, nothing is new: what was failing
+ * before alerts were on is already on the desk.
+ */
+export function newFailures(pulls: Pull[], seen: string[] | undefined): { alert: Pull[]; seen: string[] } {
+  const failing = pulls.filter((p) => p.checks === 'failing');
+  const alert = seen === undefined ? [] : failing.filter((p) => !seen.includes(failureKey(p)));
+  const all = [...(seen ?? []), ...failing.map(failureKey).filter((k) => !seen?.includes(k))];
+  return { alert, seen: all.slice(-KEEP) };
+}
+
+/** Every open tab reads the desk, so they agree on what was said before saying it. */
+export async function alertFailures(mine: Pull[]) {
+  if (!(await browser.permissions.contains({ permissions: ['notifications'] }))) return;
+  await navigator.locks.request('helios-desk-alerts', async () => {
+    let alert: Pull[] = [];
+    await access<string>(SEEN, (seen) => {
+      const result = newFailures(mine, seen);
+      alert = result.alert;
+      return result.seen;
+    });
+    for (const pull of alert) {
+      await browser.notifications.create(DESK_PREFIX + pull.url, {
+        type: 'basic',
+        title: `Checks failed on ${pull.repo} #${pull.number}`,
+        message: pull.title,
+        iconUrl: browser.runtime.getURL('/icon/128.png'),
+      });
+    }
+  });
+}
+
+// ---- Tasks that wait on a pull request
+
+/** The pull request's own address, without "/files" or anything after it. */
+export const pullUrl = (url: string) => /^https:\/\/github\.com\/[^/]+\/[^/]+\/pull\/\d+/.exec(url.trim())?.[0];
+
+/** The open tasks linked to a pull request on GitHub. */
+export const waitingTasks = (tasks: Task[]) => open(tasks).filter((t) => t.link && pullUrl(t.link));
+
+/** Asks about a few pull requests at once. */
+export async function mergedPulls(urls: string[]): Promise<Set<string>> {
+  const unique = [...new Set(urls.flatMap((u) => pullUrl(u) ?? []))].slice(0, 50);
+  if (unique.length === 0) return new Set();
+  const fields = unique.map((_, i) => `p${i}: resource(url: $u${i}) { ... on PullRequest { merged } }`).join('\n');
+  const query = `query(${unique.map((_, i) => `$u${i}: URI!`).join(', ')}) {\n${fields}\n}`;
+  const data = await graphql<Record<string, { merged?: boolean } | null>>(query, Object.fromEntries(unique.map((u, i) => [`u${i}`, u])));
+  return new Set(unique.filter((_, i) => data[`p${i}`]?.merged));
+}
+
+/** Ticks the tasks whose pull request was merged. */
+export function closeMerged(tasks: Task[], merged: Set<string>, now: Date, newId: () => string): Task[] {
+  let next = tasks;
+  for (const task of waitingTasks(tasks)) {
+    if (merged.has(pullUrl(task.link!)!)) next = finish(next, task.id, now, newId());
+  }
+  return next;
+}

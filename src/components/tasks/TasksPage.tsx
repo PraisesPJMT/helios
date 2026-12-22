@@ -1,12 +1,12 @@
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { Plus } from 'lucide-react';
-import { type ReactNode, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { addDays, dayKey, dayName, fromKey, WEEKDAYS } from '@/lib/calendar';
 import { clockStore } from '@/lib/clock';
 import { add, remove } from '@/lib/list';
 import { newId } from '@/lib/lists';
 import {
-  blankTask, dueText, finish, groupTasks, isLate, open, projectsOf, readTaskText, reopen, type Task, taskList, understoodText,
+  dueText, finish, groupTasks, isLate, open, projectsOf, readTaskText, reopen, type Task, taskFromText, taskList, understoodText,
 } from '@/lib/tasks';
 import { showToast } from '@/lib/toast';
 import { useNow } from '@/lib/use-now';
@@ -27,6 +27,12 @@ export function TasksPage() {
   const [chosen, setChosen] = useState<string | null>(asked ?? null);
   const [editing, setEditing] = useState<{ task?: Task } | null>(null);
   const details = useRef<HTMLDivElement>(null);
+  // "New task" from a shortcut or the palette.
+  useEffect(() => {
+    if (asked !== 'new') return;
+    setEditing({});
+    void navigate({ to: '/tasks', search: {}, replace: true });
+  }, [asked]);
 
   const all = groupTasks(items ?? [], now);
   const shown = [...all.today, ...all.week, ...all.later, ...all.undated];
@@ -180,13 +186,10 @@ function QuickAdd({ now, hour24, projects, project }: QuickAddProps) {
       onSubmit={(e) => {
         e.preventDefault();
         if (!text.trim()) return;
-        if (!read.title) return setError(true);
         const at = new Date();
-        const { title, repeat } = read;
-        const task: Task = {
-          ...blankTask(), project, ...read, title, date, id: newId(), saved: at.getTime(),
-          ...(repeat && { repeat: { ...repeat, day: fromKey(date).getDate() } }),
-        };
+        const task = taskFromText(text, at, projects, newId(), project);
+        if (!task) return setError(true);
+        const { title } = task;
         taskList.update((all) => add(all, task));
         setText('');
         if (date !== dayKey(at)) {

@@ -6,15 +6,28 @@ import { type Change, type Head as SyncHead, SyncError as GitHubError } from './
 
 export { GitHubError };
 
-/** The Helios app on GitHub. Neither is a secret. See "GitHub sync" in the README. */
-const CLIENT_ID: string = import.meta.env.WXT_GITHUB_CLIENT_ID ?? '';
-const APP: string = import.meta.env.WXT_GITHUB_APP ?? '';
-export const canUseGitHub = () => CLIENT_ID !== '' && APP !== '';
+/** A GitHub App Helios signs in with. Neither the client nor the name is a secret. See "GitHub sync" in the README. */
+export interface App {
+  client: string;
+  /** The app's name in its address on GitHub. */
+  name: string;
+  /** Where its sign-in is kept in IndexedDB. */
+  store: string;
+}
 
-const API = 'https://api.github.com';
+/** Sync: reads and writes files, in the private repositories the person picks. */
+export const SYNC_APP: App = { client: import.meta.env.WXT_GITHUB_CLIENT_ID ?? '', name: import.meta.env.WXT_GITHUB_APP ?? '', store: 'github' };
+/** The developer desk: reads pull requests and checks, and can change nothing. */
+export const DESK_APP: App = { client: import.meta.env.WXT_GITHUB_DESK_CLIENT_ID ?? '', name: import.meta.env.WXT_GITHUB_DESK_APP ?? '', store: 'github-desk' };
+
+export const canUse = (app: App) => app.client !== '' && app.name !== '';
+export const canUseGitHub = () => canUse(SYNC_APP);
+
+export const API = 'https://api.github.com';
 const SITE = 'https://github.com';
 export const NEW_REPO = `${SITE}/new?${new URLSearchParams({ name: 'helios-data', visibility: 'private', description: 'My Helios notes, tasks and lists' })}`;
-export const INSTALL = `${SITE}/apps/${APP}/installations/new`;
+export const installUrl = (app: App) => `${SITE}/apps/${app.name}/installations/new`;
+export const INSTALL = installUrl(SYNC_APP);
 
 
 // ---- Signing in
@@ -40,16 +53,17 @@ interface Account extends Item {
   refresh?: string;
   expires?: number;
 }
-const readAccount = async () => (await access<Account>('github'))?.[0];
-const saveAccount = (account?: Account) => access<Account>('github', () => (account ? [account] : []));
-export const signOut = async () => void (await saveAccount());
+const readAccount = async (app: App) => (await access<Account>(app.store))?.[0];
+const saveAccount = (app: App, account?: Account) => access<Account>(app.store, () => (account ? [account] : []));
+export const signOut = async (app = SYNC_APP) => void (await saveAccount(app));
+export const isSignedIn = async (app: App) => (await readAccount(app)) !== undefined;
 
-async function post(path: string, body: Record<string, string>, signal?: AbortSignal): Promise<Record<string, unknown>> {
+async function post(app: App, path: string, body: Record<string, string>, signal?: AbortSignal): Promise<Record<string, unknown>> {
   try {
     const response = await fetch(SITE + path, {
       method: 'POST', signal, credentials: 'omit', cache: 'no-store',
       headers: { Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ client_id: CLIENT_ID, ...body }),
+      body: new URLSearchParams({ client_id: app.client, ...body }),
     });
     return await response.json();
   } catch (error) {
@@ -75,8 +89,8 @@ export interface Code {
   every: number;
 }
 
-export async function askCode(signal: AbortSignal): Promise<Code> {
-  const answer = await post('/login/device/code', {}, signal);
+export async function askCode(signal: AbortSignal, app = SYNC_APP): Promise<Code> {
+  const answer = await post(app, '/login/device/code', {}, signal);
   if (!answer.device_code) throw new GitHubError('failed', String(answer.error ?? 'no code'));
   return {
     device: String(answer.device_code), code: String(answer.user_code), url: `${SITE}/login/device`,
@@ -94,18 +108,18 @@ const pause = (ms: number, signal: AbortSignal) =>
   });
 
 /** Waits until the person has entered the code. False when it ran out or they said no. */
-export async function waitForSignIn({ device, expires, every }: Code, signal: AbortSignal): Promise<boolean> {
+export async function waitForSignIn({ device, expires, every }: Code, signal: AbortSignal, app = SYNC_APP): Promise<boolean> {
   let seconds = every;
   while (Date.now() < expires) {
     await pause(seconds * 1000, signal);
-    const answer = await post('/login/oauth/access_token', { device_code: device, grant_type: 'urn:ietf:params:oauth:grant-type:device_code' }, signal)
+    const answer = await post(app, '/login/oauth/access_token', { device_code: device, grant_type: 'urn:ietf:params:oauth:grant-type:device_code' }, signal)
       // A short break in the connection is no reason to start over.
       .catch((error) => {
         if (error instanceof GitHubError) return { error: 'authorization_pending' };
         throw error;
       }) as Record<string, unknown>;
     if (answer.access_token) {
-      await saveAccount(accountFrom(answer));
+      await saveAccount(app, accountFrom(answer));
       return true;
     }
     if (answer.error === 'slow_down') seconds = Number(answer.interval) || seconds + 5;
@@ -117,28 +131,28 @@ export async function waitForSignIn({ device, expires, every }: Code, signal: Ab
 
 const SOON = 5 * 60_000;
 
-async function token(): Promise<string> {
-  const account = await readAccount();
+async function token(app: App): Promise<string> {
+  const account = await readAccount(app);
   if (!account) throw new GitHubError('sign-in');
   if (!account.expires || account.expires - Date.now() > SOON) return account.token;
   // A renewal can be used only once, so two tabs must not try it together.
-  return navigator.locks.request('helios-github-token', async () => {
-    const latest = await readAccount();
+  return navigator.locks.request(`helios-${app.store}-token`, async () => {
+    const latest = await readAccount(app);
     if (!latest?.refresh) throw new GitHubError('sign-in');
     if (latest.expires! - Date.now() > SOON) return latest.token;
     if (!(await browser.permissions.contains({ origins: [`${SITE}/*`] }))) throw new GitHubError('sign-in');
-    const answer = await post('/login/oauth/access_token', { grant_type: 'refresh_token', refresh_token: latest.refresh });
+    const answer = await post(app, '/login/oauth/access_token', { grant_type: 'refresh_token', refresh_token: latest.refresh });
     if (!answer.access_token) throw new GitHubError(answer.error === 'bad_refresh_token' ? 'sign-in' : 'failed', String(answer.error));
     const next = accountFrom(answer);
-    await saveAccount(next);
+    await saveAccount(app, next);
     return next.token;
   });
 }
 
 // ---- Asking
 
-async function ask<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
-  const headers: Record<string, string> = { Accept: 'application/vnd.github+json', Authorization: `Bearer ${await token()}` };
+export async function ask<T>(path: string, method = 'GET', body?: unknown, app = SYNC_APP): Promise<T> {
+  const headers: Record<string, string> = { Accept: 'application/vnd.github+json', Authorization: `Bearer ${await token(app)}` };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   let response: Response;
   try {
@@ -153,7 +167,7 @@ async function ask<T>(path: string, method = 'GET', body?: unknown): Promise<T> 
   throw new GitHubError(reason, `${response.status} ${message}`, response.status);
 }
 
-export const readLogin = async () => (await ask<{ login: string }>('/user')).login;
+export const readLogin = async (app = SYNC_APP) => (await ask<{ login: string }>('/user', 'GET', undefined, app)).login;
 
 export interface Repo {
   name: string;

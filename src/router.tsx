@@ -1,15 +1,23 @@
 import { createHashHistory, createRootRoute, createRoute, createRouter, lazyRouteComponent, Outlet, redirect } from '@tanstack/react-router';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { useEffect, useLayoutEffect } from 'react';
 import { CalendarPage } from './components/calendar/CalendarPage';
+import { DeskPage } from './components/desk/DeskPage';
+import { Palette } from './components/palette/Palette';
+import { useShortcuts } from './components/palette/use-shortcuts';
+import { ShortcutHelp } from './components/shortcuts/ShortcutHelp';
 import { Home } from './components/Home';
 import { AiLinksPage } from './components/settings/AiLinksPage';
 import { AppearancePage } from './components/settings/AppearancePage';
 import { BookmarksPage } from './components/settings/BookmarksPage';
 import { CalendarSettingsPage } from './components/settings/CalendarSettingsPage';
 import { ClockPage } from './components/settings/ClockPage';
+import { DeskSettingsPage } from './components/settings/DeskSettingsPage';
 import { QuotesPage } from './components/settings/QuotesPage';
 import { SearchEnginesPage } from './components/settings/SearchEnginesPage';
 import { SettingsShell } from './components/settings/SettingsShell';
+import { ShortcutsPage } from './components/settings/ShortcutsPage';
+import { SnippetsPage } from './components/settings/SnippetsPage';
 import { StoragePage } from './components/settings/StoragePage';
 import { TimerSettingsPage } from './components/settings/TimerSettingsPage';
 import { IdeasPage } from './components/ideas/IdeasPage';
@@ -20,6 +28,7 @@ import { Toaster } from './components/ui/Toaster';
 import { appearanceStore, applyAppearance } from './lib/appearance';
 import { watchFolder } from './lib/folder';
 import { watchSync } from './lib/services';
+import { queryClient, useDeskWatch } from './lib/use-desk';
 import { useReminders } from './lib/use-reminders';
 import { useTheme } from './lib/use-theme';
 
@@ -30,13 +39,23 @@ function Root() {
   useReminders();
   useEffect(watchFolder, []);
   useEffect(watchSync, []);
+  useShortcuts();
   return (
-    <>
+    <QueryClientProvider client={queryClient}>
+      <DeskWatch />
       <Outlet />
       <RingingOverlay />
+      <Palette />
+      <ShortcutHelp />
       <Toaster />
-    </>
+    </QueryClientProvider>
   );
+}
+
+/** Alerts for failed checks, and tasks closed when their pull request merges. */
+function DeskWatch() {
+  useDeskWatch();
+  return null;
 }
 
 const root = createRootRoute({ component: Root, notFoundComponent: Home });
@@ -64,6 +83,13 @@ const ideas = createRoute({
   validateSearch: ({ board }): { board?: string } => (typeof board === 'string' ? { board } : {}),
 });
 const timer = createRoute({ getParentRoute: () => root, path: '/timer', component: TimerPage });
+const desk = createRoute({
+  getParentRoute: () => root,
+  path: '/desk',
+  component: DeskPage,
+  // A quick tool to open, as in "JSON".
+  validateSearch: ({ tool }): { tool?: string } => (typeof tool === 'string' ? { tool } : {}),
+});
 const settings = createRoute({ getParentRoute: () => root, path: '/settings', component: SettingsShell });
 const settingsIndex = createRoute({
   getParentRoute: () => settings,
@@ -79,6 +105,9 @@ const ai = createRoute({ getParentRoute: () => settings, path: '/ai-links', comp
 const bookmarks = createRoute({ getParentRoute: () => settings, path: '/bookmarks', component: BookmarksPage });
 const quotes = createRoute({ getParentRoute: () => settings, path: '/quotes', component: QuotesPage });
 const calendarSettings = createRoute({ getParentRoute: () => settings, path: '/calendar', component: CalendarSettingsPage });
+const deskSettings = createRoute({ getParentRoute: () => settings, path: '/desk', component: DeskSettingsPage });
+const snippets = createRoute({ getParentRoute: () => settings, path: '/desk/snippets', component: SnippetsPage });
+const shortcuts = createRoute({ getParentRoute: () => settings, path: '/shortcuts', component: ShortcutsPage });
 const storage = createRoute({ getParentRoute: () => settings, path: '/storage', component: StoragePage });
 const timerSettings = createRoute({ getParentRoute: () => settings, path: '/timer', component: TimerSettingsPage });
 
@@ -90,7 +119,8 @@ export const router = createRouter({
     notes,
     tasks,
     timer,
-    settings.addChildren([settingsIndex, appearance, clock, search, ai, bookmarks, quotes, calendarSettings, timerSettings, storage]),
+    desk,
+    settings.addChildren([settingsIndex, appearance, clock, search, ai, bookmarks, quotes, calendarSettings, timerSettings, deskSettings, snippets, storage, shortcuts]),
   ]),
   // Extension pages have no server, so the route lives after the #.
   history: createHashHistory(),

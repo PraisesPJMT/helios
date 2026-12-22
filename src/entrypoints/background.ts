@@ -1,8 +1,10 @@
-import { BELL_PREFIX, isReminderAlarm, remind, TASK_PREFIX } from '@/lib/reminders';
+import { BELL_PREFIX, DESK_PREFIX, isReminderAlarm, remind, TASK_PREFIX } from '@/lib/reminders';
 import { play, quiet, type Sound } from '@/lib/sounds';
 
 const openTool = (id: string) => {
   void browser.notifications.clear(id);
+  // A failed check opens its pull request.
+  if (id.startsWith(`${DESK_PREFIX}https://github.com/`)) return void browser.tabs.create({ url: id.slice(DESK_PREFIX.length) });
   const tool = id.startsWith(TASK_PREFIX) ? 'tasks' : id.startsWith(BELL_PREFIX) ? 'timer' : 'calendar';
   void browser.tabs.create({ url: browser.runtime.getURL(`/newtab.html#/${tool}`) });
 };

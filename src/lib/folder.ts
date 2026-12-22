@@ -59,10 +59,10 @@ export const useFolder = () => useSyncExternalStore(subscribe, () => state);
 /** Lists that are kept as JSON, and their file names. */
 export const LISTS: Record<string, string> = {
   bookmarks: 'bookmarks', engines: 'search-engines', 'ai-links': 'ai-links', quotes: 'quotes',
-  calendars: 'calendars', events: 'events', tasks: 'tasks', alarms: 'alarms', 'focus-log': 'focus-sessions', ideas: 'ideas',
+  calendars: 'calendars', events: 'events', tasks: 'tasks', alarms: 'alarms', 'focus-log': 'focus-sessions', ideas: 'ideas', snippets: 'snippets',
 };
 /** These belong to this computer: where it is, its folder, how it syncs and the timer that is running. */
-export const LOCAL = ['helios:place', 'helios:folder', 'helios:timer', 'helios:sync', 'helios:github', 'helios:drive'];
+export const LOCAL = ['helios:place', 'helios:folder', 'helios:timer', 'helios:sync', 'helios:github', 'helios:drive', 'helios:switched', 'helios:hidden'];
 export const SETTINGS = 'settings.json';
 
 export const json = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`;

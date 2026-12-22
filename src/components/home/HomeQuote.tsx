@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { onNextQuote } from '@/lib/commands';
 import { quoteList } from '@/lib/lists';
 import { BUILT_IN, quoteAt, quoteOptions, quoteStep } from '@/lib/quotes';
 import { createStore } from '@/lib/store';
@@ -21,6 +22,7 @@ export function HomeQuote() {
   const now = useNow();
   const [tab] = useState(countTab);
   const [skipped, setSkipped] = useState(0);
+  useEffect(() => onNextQuote(() => setSkipped((n) => n + 1)), []);
   if (!onHome || !items) return null;
 
   const quote = quoteAt(builtIn ? [...items, ...BUILT_IN] : items, quoteStep(every, now, tab) + skipped, shuffle);

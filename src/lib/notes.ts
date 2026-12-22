@@ -31,6 +31,11 @@ export const unsavedEdits = new Set<() => void>();
 
 export const UNTITLED = 'Untitled';
 
+/** A new, empty note. Add it to `noteList` to keep it. */
+export const newNote = (title = UNTITLED, tags: string[] = []): Note => ({
+  id: crypto.randomUUID(), title, body: '', tags, created: Date.now(), edited: Date.now(), file: fileFor(title, noteList.get().map((n) => n.file)),
+});
+
 // ---- Files
 
 /** "Webhook retry strategy" as "webhook-retry-strategy". Letters of every language stay. */

@@ -96,6 +96,17 @@ export function readTaskText(text: string, now: Date, projects: string[] = []): 
   };
 }
 
+/** A task from what was typed, for today unless it says a day. Undefined without a title. */
+export function taskFromText(text: string, now: Date, projects: string[], id: string, project?: string): Task | undefined {
+  const read = readTaskText(text, now, projects);
+  if (!read.title) return undefined;
+  const date = read.date ?? dayKey(now);
+  return {
+    ...blankTask(), project, ...read, date, id, saved: now.getTime(),
+    ...(read.repeat && { repeat: { ...read.repeat, day: fromKey(date).getDate() } }),
+  };
+}
+
 // ---- Repeating
 
 const isWeekend = (d: Date) => d.getDay() % 6 === 0;

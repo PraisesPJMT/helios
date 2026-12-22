@@ -6,7 +6,7 @@ import { allowFolder, canUseFolder, chooseFolder, folderInfo, syncFolder, useFol
 import { services } from '@/lib/services';
 import { add } from '@/lib/list';
 import { newId } from '@/lib/lists';
-import { byTitle, editedText, fileFor, findNotes, fromFile, type Note, noteList, previewText, tagsOf, UNTITLED } from '@/lib/notes';
+import { byTitle, editedText, fileFor, findNotes, fromFile, newNote, type Note, noteList, previewText, tagsOf, UNTITLED } from '@/lib/notes';
 import { showToast } from '@/lib/toast';
 import { useNow } from '@/lib/use-now';
 import { AppRail } from '../AppRail';
@@ -14,10 +14,6 @@ import { Button, Chip } from '../ui/controls';
 import { ConflictDialog } from '../sync/ConflictDialog';
 import { StorageProblem } from '../ui/ListManager';
 import { NoteEditor } from './NoteEditor';
-
-const fresh = (title: string, tags: string[]): Note => ({
-  id: newId(), title, body: '', tags, created: Date.now(), edited: Date.now(), file: fileFor(title, noteList.get().map((n) => n.file)),
-});
 
 async function importFiles(files: File[]): Promise<Note[]> {
   const notes: Note[] = [];
@@ -61,7 +57,7 @@ export function NotesPage() {
 
   const open = (id: string) => void navigate({ to: '/notes', search: { note: id }, replace: true });
   const make = (title = UNTITLED) => {
-    const made = fresh(title, tag && title === UNTITLED ? [tag] : []);
+    const made = newNote(title, tag && title === UNTITLED ? [tag] : []);
     noteList.update((all) => add(all, made));
     setWords('');
     open(made.id);

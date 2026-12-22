@@ -16,9 +16,9 @@ const SECTIONS: { name: string; icon: LucideIcon; to?: LinkProps['to'] }[] = [
   { name: 'Quotes', icon: Quote, to: '/settings/quotes' },
   { name: 'Calendar', icon: Calendar, to: '/settings/calendar' },
   { name: 'Timer and alarms', icon: Timer, to: '/settings/timer' },
-  { name: 'Developer desk', icon: Terminal },
+  { name: 'Developer desk', icon: Terminal, to: '/settings/desk' },
   { name: 'Storage and sync', icon: RefreshCw, to: '/settings/storage' },
-  { name: 'Shortcuts', icon: Command },
+  { name: 'Shortcuts', icon: Command, to: '/settings/shortcuts' },
 ];
 
 const ITEM = 'h-control rounded-control flex shrink-0 items-center gap-3 px-3 text-sm/[1.4] font-medium text-secondary';

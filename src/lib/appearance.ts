@@ -126,11 +126,24 @@ export const darkTheme = (a: Appearance) => a.dark ?? a.night;
 /** Kept apart from the appearance, which will be synced. The location must stay on this computer. */
 export const placeStore = createStore<{ place: Place | null }>('helios:place', { place: null });
 
-export function activeTheme(a: Appearance, now: Date, systemDark: boolean, place: Place | null, focusSince?: number) {
+/**
+ * "Switch day and night" on a pair: what the schedule said when it was pressed. It holds until
+ * the schedule says something else. Kept on this computer.
+ */
+export const switchStore = createStore<{ while: 'day' | 'night' | null }>('helios:switched', { while: null });
+
+/** Day or night as the schedule has it, before any switch. */
+export function scheduledDay(a: Appearance, now: Date, systemDark: boolean, place: Place | null, focusSince?: number): boolean {
+  const dark = a.focusDark && a.schedule === 'times' && focusSince !== undefined && !isDay(a, new Date(focusSince), systemDark, place);
+  return !dark && isDay(a, now, systemDark, place);
+}
+
+export function activeTheme(a: Appearance, now: Date, systemDark: boolean, place: Place | null, focusSince?: number, switched: 'day' | 'night' | null = null) {
   if (a.mode === 'light') return lightTheme(a);
   if (a.mode === 'dark') return darkTheme(a);
-  const dark = a.focusDark && a.schedule === 'times' && focusSince !== undefined && !isDay(a, new Date(focusSince), systemDark, place);
-  return !dark && isDay(a, now, systemDark, place) ? a.day : a.night;
+  const day = scheduledDay(a, now, systemDark, place, focusSince);
+  const flipped = switched === (day ? 'day' : 'night');
+  return day !== flipped ? a.day : a.night;
 }
 
 export function applyAppearance(a: Appearance, theme: DayTheme | NightTheme): void {

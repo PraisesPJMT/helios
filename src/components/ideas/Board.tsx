@@ -254,6 +254,8 @@ export function Board({ board, onBoards }: { board: Idea; onBoards: () => void }
       <div
         ref={rootRef}
         tabIndex={-1}
+        // The board's own V, N, L and G win over the shortcuts.
+        data-own-keys
         role="application"
         aria-label={`Board: ${board.text}`}
         aria-roledescription="ideas board"

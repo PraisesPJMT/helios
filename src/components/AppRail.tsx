@@ -12,7 +12,7 @@ const TOOLS: [name: string, icon: LucideIcon, to?: LinkProps['to']][] = [
   ['Ideas', Lightbulb, '/ideas'],
   ['Tasks', ListChecks, '/tasks'],
   ['Timer and alarms', Timer, '/timer'],
-  ['Developer desk', Terminal],
+  ['Developer desk', Terminal, '/desk'],
 ];
 
 export function AppRail() {

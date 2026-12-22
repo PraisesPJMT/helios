@@ -1,5 +1,6 @@
 import { calendarOptions } from '@/lib/calendar';
 import { clockStore } from '@/lib/clock';
+import { hiddenStore } from '@/lib/commands';
 import { formatMinutes } from '@/lib/time';
 import { isFocusing, timerOptions, timerStore } from '@/lib/timer';
 import { ClockStage } from './clock/ClockStage';
@@ -18,8 +19,12 @@ export function Home() {
   const clock = clockStore.use();
   const now = useClockTime(clock);
   const focusing = isFocusing(timerStore.use());
-  const alone = timerOptions.use().hideHome && focusing;
-  const pinned = !alone && calendarOptions.use().home === 'always';
+  const hidden = hiddenStore.use().hidden;
+  const { hideHome } = timerOptions.use();
+  const alone = hidden || (hideHome && focusing);
+  // Every hook runs on every render, whatever is shown.
+  const { home: calendarOnHome } = calendarOptions.use();
+  const pinned = !alone && calendarOnHome === 'always';
 
   return (
     // The clock and the search bar below it (496 tall together) are centred 40% of the way down.
