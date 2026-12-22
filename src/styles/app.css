@@ -58,6 +58,15 @@
   }
 }
 
+/* Over a wallpaper, panels turn to glass: the surface colour at 74%, blurring what is behind. */
+[data-glass] {
+  --text-tertiary: var(--text-secondary);
+  .bg-surface {
+    background-color: color-mix(in srgb, var(--bg-surface) 74%, transparent);
+    backdrop-filter: blur(16px);
+  }
+}
+
 /* A note, as the editor draws it. */
 @layer components {
   .note {

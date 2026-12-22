@@ -62,7 +62,7 @@ export const LISTS: Record<string, string> = {
   calendars: 'calendars', events: 'events', tasks: 'tasks', alarms: 'alarms', 'focus-log': 'focus-sessions', ideas: 'ideas', snippets: 'snippets',
 };
 /** These belong to this computer: where it is, its folder, how it syncs and the timer that is running. */
-export const LOCAL = ['helios:place', 'helios:first-run', 'helios:folder', 'helios:timer', 'helios:sync', 'helios:github', 'helios:drive', 'helios:switched', 'helios:hidden'];
+export const LOCAL = ['helios:place', 'helios:first-run', 'helios:folder', 'helios:timer', 'helios:sync', 'helios:github', 'helios:drive', 'helios:switched', 'helios:hidden', 'helios:daily-photo'];
 export const SETTINGS = 'settings.json';
 
 export const json = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`;

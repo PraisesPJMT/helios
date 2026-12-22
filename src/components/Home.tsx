@@ -13,6 +13,7 @@ import { Dock } from './home/Dock';
 import { Glance } from './home/Glance';
 import { HomeQuote } from './home/HomeQuote';
 import { SearchBar } from './home/SearchBar';
+import { useWallpaper, WallpaperBackdrop } from './home/Wallpaper';
 import { SyncStatus } from './sync/SyncStatus';
 
 export function Home() {
@@ -25,15 +26,17 @@ export function Home() {
   // Every hook runs on every render, whatever is shown.
   const { home: calendarOnHome } = calendarOptions.use();
   const pinned = !alone && calendarOnHome === 'always';
+  const wallpaper = useWallpaper();
 
   return (
     // The clock and the search bar below it (496 tall together) are centred 40% of the way down.
-    <main className="relative flex min-h-dvh flex-col overflow-x-clip px-8 pt-[max(92px,calc(40dvh-248px))] pb-6">
+    <main data-glass={wallpaper ? '' : undefined} className="relative flex min-h-dvh flex-col overflow-x-clip px-8 pt-[max(92px,calc(40dvh-248px))] pb-6">
       <h1 className="sr-only">
         <time dateTime={now.toISOString()}>
           {formatMinutes(now.getHours() * 60 + now.getMinutes(), clock.hour24)}, {formatDate(now)}
         </time>
       </h1>
+      {wallpaper && <WallpaperBackdrop url={wallpaper} />}
       {!alone && <AiLinks />}
       {!alone && <HomeQuote />}
       {/* A calendar that is always on takes the right side, so the clock moves over. */}

@@ -11,6 +11,7 @@ import { useTheme } from '@/lib/use-theme';
 import { Button, Chip } from '../ui/controls';
 import { MixPairDialog, SetTimesDialog } from './AppearanceDialogs';
 import { SettingsPage } from './SettingsShell';
+import { WallpaperDialog } from './WallpaperDialog';
 
 const ACCENTS = { sun: 'Sun', indigo: 'Indigo', rose: 'Rose', sky: 'Sky', mint: 'Mint', mono: 'Mono' };
 const ROUNDNESS = { sharp: 'Sharp', soft: 'Soft', round: 'Round', pill: 'Pill' };
@@ -28,13 +29,13 @@ export const themeName = (theme: string) => theme[0]!.toUpperCase() + theme.slic
 export function AppearancePage() {
   const appearance = appearanceStore.use();
   const { set } = appearanceStore;
-  const [dialog, setDialog] = useState<'mix' | 'times' | null>(null);
+  const [dialog, setDialog] = useState<'mix' | 'times' | 'wallpaper' | null>(null);
   const theme = useTheme();
   const { mode, day, night, accent, roundness, density } = appearance;
   const mixed = !Object.values(PAIRS).some((p) => p.day === day && p.night === night);
 
   return (
-    <SettingsPage title="Appearance" action={<Button disabled title="Not built yet">Wallpaper</Button>}>
+    <SettingsPage title="Appearance" action={<Button onClick={() => setDialog('wallpaper')}>Wallpaper</Button>}>
       <Section title="Theme">
         <div className="flex flex-wrap gap-2">
           <Chip selected={mode === 'pair'} onClick={() => set({ mode: 'pair' })}>Day and night pair</Chip>
@@ -134,6 +135,7 @@ export function AppearancePage() {
 
       {dialog === 'mix' && <MixPairDialog onClose={() => setDialog(null)} />}
       {dialog === 'times' && <SetTimesDialog onClose={() => setDialog(null)} />}
+      {dialog === 'wallpaper' && <WallpaperDialog onClose={() => setDialog(null)} />}
     </SettingsPage>
   );
 }

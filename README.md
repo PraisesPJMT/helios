@@ -71,6 +71,19 @@ WXT_GOOGLE_CLIENT_ID=1234...apps.googleusercontent.com
 
 Google signs Helios out after an hour and Helios signs in again by itself, without a window, while you stay signed in to Google in that browser.
 
+## A new wallpaper every day
+
+The daily picture comes from Unsplash, which asks for a key. Without one, the switch in **Settings → Appearance → Wallpaper** stays off; Ridgeline and your own picture work either way.
+
+1. Make an app at [unsplash.com/oauth/applications](https://unsplash.com/oauth/applications). It needs no extra permissions.
+2. Put its **Access Key** in `.env`:
+
+```sh
+WXT_UNSPLASH_KEY=abc123...
+```
+
+3. Start Helios again. A new app may ask Unsplash for 50 pictures an hour, and Helios asks for one a day on each computer.
+
 ## Check it
 
 ```sh
