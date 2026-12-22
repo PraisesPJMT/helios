@@ -1,34 +1,64 @@
 import { ChevronLeft, ChevronRight, ExternalLink, type LucideIcon, Pencil, Plus, Trash2 } from 'lucide-react';
 import { type FocusEvent, type KeyboardEvent, useEffect, useRef, useState } from 'react';
+import { announce, arrowStep, dragProps, dropIndex, useDropZone } from '@/lib/drag';
 import { move } from '@/lib/list';
 import { type Bookmark, bookmarkList, bookmarkOptions, removeWithUndo } from '@/lib/lists';
 import { BookmarkDialog } from '../lists/BookmarkDialog';
 import { SiteIcon } from '../ui/SiteIcon';
 import { linkTarget, TILE } from './AiLinks';
 
-export function Bookmarks() {
+/** Moves a tile on Home to a new place, and says where it went. */
+export function moveTile<T extends { id: string; name: string }>(list: { update: (change: (all: T[]) => T[]) => unknown }, items: T[], id: string, to: number) {
+  const item = items.find((i) => i.id === id);
+  if (!item || to < 0 || to >= items.length) return;
+  list.update((all) => move(all, id, to));
+  announce(`${item.name} moved to place ${to + 1} of ${items.length}`);
+}
+
+/** Alt with an arrow moves the focused tile, as dragging it does. */
+export const tileKeys = (move: (step: number) => void) => (e: KeyboardEvent) => {
+  const step = e.altKey ? arrowStep(e.key) : 0;
+  if (!step) return;
+  e.preventDefault();
+  move(step);
+};
+
+/** `below` opens the menu downwards, for a top corner. */
+export function Bookmarks({ below = false }: { below?: boolean }) {
   const { onHome, names, newTab } = bookmarkOptions.use();
   const { items } = bookmarkList.use();
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const [editing, setEditing] = useState<Bookmark | 'new' | null>(null);
+  const [dragging, setDragging] = useState<string | null>(null);
+  const ids = items?.map((i) => i.id) ?? [];
+  const drop = useDropZone('bookmark', (id, at) => items && moveTile(bookmarkList, items, id, dropIndex(ids, id, at)), 'x');
   if (!onHome || !items) return null;
   const item = editing === 'new' || !editing ? undefined : editing;
 
   return (
     <nav aria-label="Bookmarks" className="min-w-0">
-      <ul className="flex flex-wrap gap-1.5">
+      <ul {...drop.props} className="flex flex-wrap gap-1.5">
         {items.map((bookmark, index) => (
-          <li key={bookmark.id} className={`relative ${names ? 'w-16' : ''}`}>
+          <li
+            key={bookmark.id}
+            data-drag-item
+            {...dragProps('bookmark', bookmark.id, { onStart: () => setDragging(bookmark.id), onEnd: () => setDragging(null) })}
+            className={`relative transition-opacity ${names ? 'w-16' : ''} ${dragging === bookmark.id ? 'opacity-40' : ''} ${
+              drop.over && drop.index === index && dragging !== bookmark.id ? 'before:bg-accent before:absolute before:inset-y-0 before:-left-1 before:w-0.5 before:rounded-full' : ''
+            }`}
+          >
             <a
               href={bookmark.url}
               aria-label={bookmark.name}
+              aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight"
               title={names ? undefined : bookmark.name}
               {...linkTarget(newTab)}
               onContextMenu={(e) => {
                 e.preventDefault();
                 setMenuFor(bookmark.id);
               }}
-              className="flex flex-col items-center gap-1"
+              onKeyDown={tileKeys((step) => moveTile(bookmarkList, items, bookmark.id, index + step))}
+              className="group/tile flex flex-col items-center gap-1"
             >
               <span className={`${TILE} ${menuFor === bookmark.id ? 'outline-accent outline-2' : ''}`}>
                 <SiteIcon url={bookmark.url} icon={bookmark.icon} />
@@ -37,6 +67,7 @@ export function Bookmarks() {
             </a>
             {menuFor === bookmark.id && (
               <Menu
+                below={below}
                 bookmark={bookmark}
                 items={items}
                 index={index}
@@ -70,6 +101,7 @@ export function Bookmarks() {
 }
 
 interface MenuProps {
+  below: boolean;
   bookmark: Bookmark;
   items: Bookmark[];
   index: number;
@@ -77,7 +109,7 @@ interface MenuProps {
   onClose: () => void;
 }
 
-function Menu({ bookmark, items, index, onEdit, onClose }: MenuProps) {
+function Menu({ below, bookmark, items, index, onEdit, onClose }: MenuProps) {
   const ref = useRef<HTMLDivElement>(null);
   const entries = () => [...(ref.current?.querySelectorAll('button:enabled') ?? [])] as HTMLElement[];
   useEffect(() => {
@@ -104,7 +136,7 @@ function Menu({ bookmark, items, index, onEdit, onClose }: MenuProps) {
   const onBlur = (e: FocusEvent) => {
     if (!e.currentTarget.contains(e.relatedTarget)) onClose();
   };
-  const moveTo = (to: number) => bookmarkList.update((all) => move(all, bookmark.id, to));
+  const moveTo = (to: number) => moveTile(bookmarkList, items, bookmark.id, to);
 
   const entry = (label: string, Icon: LucideIcon, act: () => void, { disabled = false, danger = false } = {}) => (
     <button
@@ -129,7 +161,7 @@ function Menu({ bookmark, items, index, onEdit, onClose }: MenuProps) {
       aria-label={bookmark.name}
       onKeyDown={onKeyDown}
       onBlur={onBlur}
-      className="bg-raised border-strong rounded-card absolute bottom-full left-0 z-20 mb-2.5 flex w-[220px] flex-col gap-0.5 border p-2 shadow-xl"
+      className={`bg-raised border-strong rounded-card animate-pop absolute left-0 z-20 flex ${below ? 'top-full mt-2.5' : 'bottom-full mb-2.5'} w-[220px] flex-col gap-0.5 border p-2 shadow-xl`}
     >
       {entry('Open in new tab', ExternalLink, () => open(bookmark.url, '_blank', 'noopener'))}
       {entry('Edit', Pencil, onEdit)}

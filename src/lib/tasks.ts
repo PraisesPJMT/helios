@@ -195,6 +195,40 @@ export function groupTasks(tasks: Task[], now: Date): Groups {
 
 export const open = (tasks: Task[]) => tasks.filter((t) => t.done === undefined);
 
+export type Group = keyof Groups;
+export const GROUP_ORDER: Group[] = ['today', 'week', 'later', 'undated'];
+export const GROUP_NAMES: Record<Group, string> = { today: 'Today', week: 'This week', later: 'Later', undated: 'No date' };
+
+/**
+ * The day a task gets when it is dragged to another card: today; tomorrow for this week; a week
+ * from today for later; none for "No date". A day it already has in that card is kept.
+ */
+export function dateForGroup(task: Task, group: Group, now: Date): string | undefined {
+  const today = dayKey(now);
+  const weekEnd = dayKey(addDays(now, 6));
+  const date = task.date;
+  switch (group) {
+    case 'today':
+      return today;
+    case 'week':
+      return date && date > today && date <= weekEnd ? date : dayKey(addDays(now, 1));
+    case 'later':
+      return date && date > weekEnd ? date : dayKey(addDays(now, 7));
+    case 'undated':
+      return undefined;
+  }
+}
+
+/** Moves a task to another card by changing its day. */
+export function moveToGroup(tasks: Task[], id: string, group: Group, now: Date, at = Date.now()): Task[] {
+  return tasks.map((t) => {
+    if (t.id !== id) return t;
+    const { date: _, ...rest } = t;
+    const date = dateForGroup(t, group, now);
+    return { ...rest, ...(date && { date }), saved: at };
+  });
+}
+
 /** Every project in use, in the order they first appear. */
 export const projectsOf = (tasks: Task[]) => [...new Set(tasks.flatMap((t) => t.project ?? []))];
 

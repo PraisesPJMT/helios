@@ -22,7 +22,7 @@ export function Toaster() {
           onPointerLeave={() => setHeld(false)}
           onFocus={() => setHeld(true)}
           onBlur={() => setHeld(false)}
-          className="bg-primary text-canvas rounded-card pointer-events-auto flex items-center gap-[18px] px-[18px] py-3 text-sm/[1.4] font-medium shadow-lg"
+          className="bg-primary text-canvas rounded-card animate-rise pointer-events-auto flex items-center gap-[18px] px-[18px] py-3 text-sm/[1.4] font-medium shadow-lg"
         >
           {toast.message}
           {toast.action && (

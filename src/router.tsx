@@ -27,25 +27,30 @@ import { IdeasPage } from './components/ideas/IdeasPage';
 import { TasksPage } from './components/tasks/TasksPage';
 import { RingingOverlay } from './components/timer/RingingCards';
 import { TimerPage } from './components/timer/TimerPage';
+import { Announcer } from './components/ui/Announcer';
+import { SkipLink } from './components/ui/SkipLink';
 import { Toaster } from './components/ui/Toaster';
-import { appearanceStore, applyAppearance } from './lib/appearance';
+import { appearanceStore, applyAppearance, applyFade } from './lib/appearance';
 import { firstRunStore } from './lib/first-run';
 import { watchFolder } from './lib/folder';
 import { watchSync } from './lib/services';
 import { queryClient, useDeskWatch } from './lib/use-desk';
 import { useReminders } from './lib/use-reminders';
-import { useTheme } from './lib/use-theme';
+import { useThemeFade } from './lib/use-theme';
 
 function Root() {
   const appearance = appearanceStore.use();
-  const theme = useTheme();
+  const { theme, fade } = useThemeFade();
   useLayoutEffect(() => applyAppearance(appearance, theme), [appearance, theme]);
+  // Day and night blend for half an hour after the schedule changes, a step each minute.
+  useLayoutEffect(() => applyFade(fade), [theme, appearance.accent, fade?.from, fade?.to, fade && Math.round(fade.progress * 100)]);
   useReminders();
   useEffect(watchFolder, []);
   useEffect(watchSync, []);
   useShortcuts();
   return (
     <QueryClientProvider client={queryClient}>
+      <SkipLink />
       <DeskWatch />
       <Outlet />
       <RingingOverlay />
@@ -53,6 +58,7 @@ function Root() {
       <ShortcutHelp />
       <HelperChooser />
       <Toaster />
+      <Announcer />
     </QueryClientProvider>
   );
 }

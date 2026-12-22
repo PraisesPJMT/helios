@@ -1,5 +1,6 @@
 import { Upload } from 'lucide-react';
 import { type ReactNode, useRef, useState } from 'react';
+import { useFileDrop } from '@/lib/drag';
 import { BUILT_IN, canUseDaily, freshDaily, saveUpload, useUpload, type WallpaperKind, wallpaperStore } from '@/lib/wallpaper';
 import { Dialog } from '../ui/Dialog';
 import { SettingRow, Toggle } from '../ui/controls';
@@ -21,6 +22,8 @@ export function WallpaperDialog({ onClose }: { onClose: () => void }) {
   const upload = useUpload();
   const set = (patch: Partial<typeof draft>) => setDraft({ ...draft, ...patch });
   const daily = canUseDaily();
+  // A picture dropped on the dialog is uploaded, as if it had been chosen.
+  const drop = useFileDrop((files) => void chosen(files[0]), (f) => f.type.startsWith('image/'), (mime) => mime.startsWith('image/') || mime === '');
 
   const chosen = async (picked: File | undefined) => {
     if (!picked) return;
@@ -50,7 +53,7 @@ export function WallpaperDialog({ onClose }: { onClose: () => void }) {
       }}
       onClose={onClose}
     >
-      <div className="grid grid-cols-3 gap-3.5">
+      <div {...drop.props} className={`rounded-card grid grid-cols-3 gap-3.5 transition-shadow ${drop.over ? 'ring-accent ring-2 ring-offset-4 ring-offset-raised' : ''}`}>
         <Tile name="No wallpaper" selected={draft.kind === 'none'} onClick={() => set({ kind: 'none' })}>
           <span className="bg-canvas size-full" />
         </Tile>
@@ -58,7 +61,7 @@ export function WallpaperDialog({ onClose }: { onClose: () => void }) {
           <img src={BUILT_IN.ridgeline.url} alt="" className="size-full object-cover" />
         </Tile>
         <Tile
-          name={upload ? 'Your image' : 'Upload an image'}
+          name={upload ? 'Your image' : drop.over ? 'Drop to upload' : 'Upload an image'}
           selected={draft.kind === 'upload'}
           // A second press on the chosen picture picks another.
           onClick={() => (upload && draft.kind !== 'upload' ? set({ kind: 'upload' }) : file.current?.click())}

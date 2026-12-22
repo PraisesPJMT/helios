@@ -43,6 +43,8 @@ export interface Appearance {
   nightStart: string;
   /** A focus session that began at night keeps the night theme until it ends. */
   focusDark: boolean;
+  /** Day and night blend into each other over FADE minutes, from the time the schedule changes. */
+  fade: boolean;
   accent: 'sun' | 'indigo' | 'rose' | 'sky' | 'mint' | 'mono';
   roundness: 'sharp' | 'soft' | 'round' | 'pill';
   density: 'compact' | 'cozy' | 'spacious';
@@ -58,6 +60,7 @@ export const DEFAULT_APPEARANCE: Appearance = {
   dayStart: '06:30',
   nightStart: '18:30',
   focusDark: false,
+  fade: true,
   accent: 'sun',
   roundness: 'round',
   density: 'cozy',
@@ -144,6 +147,60 @@ export function activeTheme(a: Appearance, now: Date, systemDark: boolean, place
   const day = scheduledDay(a, now, systemDark, place, focusSince);
   const flipped = switched === (day ? 'day' : 'night');
   return day !== flipped ? a.day : a.night;
+}
+
+/** How long day and night take to blend into each other. */
+export const FADE = 30;
+
+export interface Fade {
+  from: DayTheme | NightTheme;
+  to: DayTheme | NightTheme;
+  /** 0 just after the change, near 1 at its end. */
+  progress: number;
+}
+
+/**
+ * Whether the theme is part way from one to the other: for FADE minutes after the schedule changes,
+ * only for a pair on a clock schedule, and not while "Switch day and night" holds or focus keeps it dark.
+ */
+export function themeFade(a: Appearance, now: Date, place: Place | null, active: DayTheme | NightTheme, switched: 'day' | 'night' | null = null): Fade | null {
+  if (!a.fade || a.mode !== 'pair' || a.schedule === 'system' || switched || a.day === (a.night as string)) return null;
+  const { day, night } = dayTimes(a, now, place);
+  if (day === night || (day === 0 && night === 1440)) return null;
+  const n = minuteOfDay(now);
+  const since = (start: number) => (n - start + 1440) % 1440;
+  if (active === a.day && since(day) < FADE) return { from: a.night, to: a.day, progress: since(day) / FADE };
+  if (active === a.night && since(night) < FADE) return { from: a.day, to: a.night, progress: since(night) / FADE };
+  return null;
+}
+
+/** The colours a fade blends. The accent follows, as it differs on light and dark themes. */
+const FADED = [
+  '--bg-canvas', '--bg-surface', '--bg-raised', '--bg-inset', '--text-primary', '--text-secondary', '--text-tertiary', '--border-subtle',
+  '--border-strong', '--status-danger', '--status-success', '--status-warning', '--status-info', '--accent-default', '--accent-soft', '--accent-contrast',
+];
+
+/** Blends the colours of two themes on the page, or clears a blend that is over. */
+export function applyFade(fade: Fade | null): void {
+  const html = document.documentElement;
+  if (!fade) {
+    for (const name of FADED) html.style.removeProperty(name);
+    return;
+  }
+  const probe = (theme: string) => {
+    const el = document.createElement('div');
+    el.dataset.theme = theme;
+    el.hidden = true;
+    html.append(el);
+    const style = getComputedStyle(el);
+    const values = FADED.map((name) => style.getPropertyValue(name).trim());
+    el.remove();
+    return values;
+  };
+  const from = probe(fade.from);
+  const to = probe(fade.to);
+  const share = Math.round(fade.progress * 100);
+  FADED.forEach((name, i) => html.style.setProperty(name, `color-mix(in oklab, ${from[i]} ${100 - share}%, ${to[i]})`));
 }
 
 export function applyAppearance(a: Appearance, theme: DayTheme | NightTheme): void {

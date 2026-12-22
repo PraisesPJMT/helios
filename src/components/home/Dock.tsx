@@ -9,7 +9,7 @@ import { EventRow } from '../calendar/EventRow';
 import { MiniMonth } from '../calendar/MiniMonth';
 import { useCalendar } from '../calendar/use-calendar';
 
-const TILE = 'rounded-tile text-secondary hover:text-primary grid size-11 place-items-center border border-transparent';
+const TILE = 'rounded-tile text-secondary hover:text-primary hover:bg-surface grid size-11 place-items-center border border-transparent hover:-translate-y-0.5 motion-reduce:hover:translate-y-0';
 /** Long enough to cross the gap between the dock and the panel. */
 const CLOSE_AFTER = 200;
 
@@ -92,7 +92,7 @@ function CalendarTile({ pinned }: { pinned: boolean }) {
       </Link>
       {(open || pinned) && (
         // A narrow window has no room beside the clock, so there it opens on hover even when pinned.
-        <div className={`absolute right-0 bottom-full z-10 pb-4 ${open ? '' : 'max-[1279px]:hidden'}`}>
+        <div className={`animate-rise absolute right-0 bottom-full z-10 pb-4 ${open ? '' : 'max-[1279px]:hidden'}`}>
           <CalendarPanel pinned={pinned} />
         </div>
       )}

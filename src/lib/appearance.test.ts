@@ -96,3 +96,19 @@ describe('sunrise to sunset', () => {
     expect(dayArc(sun, at(12), north).progress).toBeCloseTo(0.5);
   });
 });
+
+describe('fade between day and night', async () => {
+  const { themeFade } = await import('./appearance');
+  const a: Appearance = { ...base, dayStart: '06:30', nightStart: '18:30' };
+  it('blends for half an hour after the schedule changes', () => {
+    expect(themeFade(a, at(6, 45), null, 'daylight')).toEqual({ from: 'midnight', to: 'daylight', progress: 0.5 });
+    expect(themeFade(a, at(18, 30), null, 'midnight')).toMatchObject({ from: 'daylight', to: 'midnight', progress: 0 });
+    expect(themeFade(a, at(7, 0), null, 'daylight')).toBeNull();
+  });
+  it('does not blend when it is off, switched by hand, or kept dark for focus', () => {
+    expect(themeFade({ ...a, fade: false }, at(6, 45), null, 'daylight')).toBeNull();
+    expect(themeFade(a, at(6, 45), null, 'daylight', 'day')).toBeNull();
+    expect(themeFade(a, at(6, 45), null, 'midnight')).toBeNull();
+    expect(themeFade({ ...a, mode: 'light' }, at(6, 45), null, 'daylight')).toBeNull();
+  });
+});

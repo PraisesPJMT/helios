@@ -142,7 +142,7 @@ export function SearchBar() {
         <div
           // Clicks in the panel keep the cursor in the search bar.
           onMouseDown={(e) => e.preventDefault()}
-          className="bg-raised border-strong rounded-card absolute inset-x-0 top-full z-20 mt-2.5 flex flex-col gap-0.5 border px-3 py-3.5 shadow-xl"
+          className="bg-raised border-strong rounded-card animate-pop absolute inset-x-0 top-full z-20 mt-2.5 flex flex-col gap-0.5 border px-3 py-3.5 shadow-xl"
         >
           <div className="flex flex-wrap gap-2 px-1.5 pb-2">
             {engines.map((e) => (

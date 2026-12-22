@@ -1,5 +1,5 @@
 import { browser } from 'wxt/browser';
-import { type Alarm, nextRing, type Ringing, ringsBetween } from './alarms';
+import { type Alarm, nextRing, type Ringing, ringsBetween, ringTitle } from './alarms';
 import { isWithin } from './appearance';
 import { addDays, type Calendar, type CalendarEvent, dayKey, dayName, fromKey, toOccurrence } from './calendar';
 import type { Item } from './list';
@@ -47,6 +47,8 @@ export interface Reminder extends Item {
   until: number;
   /** Said instead of when it is. */
   message?: string;
+  /** A meeting to join from the ringing card. */
+  link?: string;
   /** Left out for a reminder without a sound. `stays` rings until it is dismissed. */
   ring?: { sound: Sound; stays: boolean };
 }
@@ -116,8 +118,9 @@ export const alarmReminders = (alarms: Alarm[], now: number): Reminder[] =>
     const past = ringsBetween(alarm, Math.max(now - LATE, alarm.saved), now).at(-1);
     const next = nextRing(alarm, Math.max(now, alarm.saved));
     return [past, next].filter((at) => at !== undefined).map((at) => ({
-      id: `${BELL_PREFIX}${alarm.id}`, title: alarm.name || 'Alarm', at, start: at, allDay: false, until: at + LATE,
+      id: `${BELL_PREFIX}${alarm.id}`, title: ringTitle(alarm), at, start: at, allDay: false, until: at + LATE,
       ring: { sound: alarm.sound, stays: true },
+      ...(alarm.link && { link: alarm.link, message: 'Press Join to open the meeting' }),
     }));
   });
 
@@ -127,8 +130,8 @@ const bellReminders = (bells: Bell[]): Reminder[] =>
   }));
 
 const snoozeReminders = (ringing: Ringing[]): Reminder[] =>
-  ringing.flatMap(({ id, title, message, sound, until }) =>
-    until === undefined ? [] : [{ id, title, message, at: until, start: until, allDay: false, until: until + LATE, ring: { sound, stays: true } }],
+  ringing.flatMap(({ id, title, message, sound, until, link }) =>
+    until === undefined ? [] : [{ id, title, message, at: until, start: until, allDay: false, until: until + LATE, ring: { sound, stays: true }, ...(link && { link }) }],
   );
 
 /** Everything that will ring or remind, as it is saved now. */
@@ -171,7 +174,7 @@ export async function remind(sound: (sound: Sound, seconds: number) => Promise<v
 
   const staying = due.filter((r) => r.ring?.stays);
   if (staying.length > 0) {
-    const cards = staying.map(({ id, title, message, ring }) => ({ id, title, message, sound: ring!.sound, at: now }));
+    const cards = staying.map(({ id, title, message, ring, link }) => ({ id, title, message, sound: ring!.sound, at: now, ...(link && { link }) }));
     await access<Ringing>('ringing', (all = []) => [
       ...all.filter((r) => !cards.some((c) => c.id === r.id) && r.at > now - STAYS_FOR),
       ...cards,

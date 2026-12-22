@@ -117,3 +117,17 @@ describe('task reminders', () => {
     expect(due({ time: 840, remind: 0, saved: at(15) }, at(10), at(16))).toBe(0);
   });
 });
+
+describe('moving between cards', () => {
+  it('gives each card a day, keeping one that already fits', async () => {
+    const { dateForGroup, moveToGroup } = await import('./tasks');
+    expect(dateForGroup(task({ date: '2026-12-25' }), 'today', now)).toBe('2026-12-21');
+    expect(dateForGroup(task(), 'week', now)).toBe('2026-12-22');
+    expect(dateForGroup(task({ date: '2026-12-25' }), 'week', now)).toBe('2026-12-25');
+    expect(dateForGroup(task(), 'later', now)).toBe('2026-12-28');
+    expect(dateForGroup(task({ date: '2027-02-01' }), 'later', now)).toBe('2027-02-01');
+    const moved = moveToGroup([task()], 't', 'undated', now, 5);
+    expect(moved[0]).not.toHaveProperty('date');
+    expect(moved[0]!.saved).toBe(5);
+  });
+});

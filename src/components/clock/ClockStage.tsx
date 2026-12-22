@@ -64,7 +64,7 @@ export function ClockStage({ clock, now, preview, face = true, around = (f) => f
             ) : (
               <div className={`flex flex-col items-center gap-[15px] ${!hasArc ? '' : arcStyle === 'loop' ? 'pb-3.5' : 'pb-2'}`}>
                 <AnalogClock face={clock.analog} now={now} settings={clock} className="size-[185px]" />
-                {clock.date && <DateLine now={now} />}
+                {clock.date && <DateLine now={now} format={clock.dateFormat} size={clock.dateSize} />}
               </div>
             ),
           )}

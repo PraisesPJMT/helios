@@ -3,10 +3,12 @@ import { Plus } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { addDays, dayKey, dayName, fromKey, WEEKDAYS } from '@/lib/calendar';
 import { clockStore } from '@/lib/clock';
-import { add, remove } from '@/lib/list';
+import { announce, dragProps, useDropZone } from '@/lib/drag';
+import { add, remove, replace } from '@/lib/list';
 import { newId } from '@/lib/lists';
 import {
-  dueText, finish, groupTasks, isLate, open, projectsOf, readTaskText, reopen, type Task, taskFromText, taskList, understoodText,
+  dueText, finish, type Group as GroupName, GROUP_NAMES, GROUP_ORDER, groupTasks, isLate, moveToGroup, open, projectsOf, readTaskText, reopen, type Task,
+  taskFromText, taskList, understoodText,
 } from '@/lib/tasks';
 import { showToast } from '@/lib/toast';
 import { useNow } from '@/lib/use-now';
@@ -26,6 +28,7 @@ export function TasksPage() {
   const { task: asked } = useSearch({ from: '/tasks' });
   const [chosen, setChosen] = useState<string | null>(asked ?? null);
   const [editing, setEditing] = useState<{ task?: Task } | null>(null);
+  const [dragging, setDragging] = useState<string | null>(null);
   const details = useRef<HTMLDivElement>(null);
   // "New task" from a shortcut or the palette.
   useEffect(() => {
@@ -65,17 +68,40 @@ export function TasksPage() {
     }
   };
 
+  const groupOf = (task: Task) => GROUP_ORDER.find((g) => all[g].some((t) => t.id === task.id))!;
+  /** Moves a task to another card, which gives it another day, with Undo. */
+  const moveTo = (task: Task, group: GroupName) => {
+    if (groupOf(task) === group) return;
+    taskList.update((tasks) => moveToGroup(tasks, task.id, group, new Date()));
+    announce(`${task.title} moved to ${GROUP_NAMES[group]}`);
+    showToast(`${task.title} moved to ${GROUP_NAMES[group]}`, () => taskList.update((tasks) => replace(tasks, task)));
+  };
+
   const row = (task: Task) => {
     const done = task.done !== undefined;
     const due = dueText(task, now, hour24);
     return (
-      <li key={task.id} className="py-row flex items-center gap-2.5">
+      <li
+        key={task.id}
+        data-drag-item
+        {...dragProps('task', task.id, { onStart: () => setDragging(task.id), onEnd: () => setDragging(null) })}
+        className={`py-row hover:bg-inset/60 -mx-2 flex cursor-grab items-center gap-2.5 rounded-control px-2 transition-[background-color,opacity] active:cursor-grabbing ${dragging === task.id ? 'opacity-40' : ''}`}
+      >
         <Checkbox label={task.title} checked={done} onChange={(on) => tick(task, on)} />
         <button
           type="button"
           aria-pressed={task.id === selected?.id}
+          aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
           title={task.title}
           onClick={() => select(task.id)}
+          onKeyDown={(e) => {
+            // Alt with up or down moves the task to the card before or after, as dragging it does.
+            if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+            e.preventDefault();
+            const to = GROUP_ORDER[GROUP_ORDER.indexOf(groupOf(task)) + (e.key === 'ArrowUp' ? -1 : 1)];
+            if (to) moveTo(task, to);
+            else announce(`${task.title} cannot move further`);
+          }}
           className={`min-w-0 flex-1 cursor-pointer truncate text-left text-[15px]/[1.45] ${done ? 'text-tertiary' : ''} ${
             task.id === selected?.id ? 'underline decoration-accent decoration-2 underline-offset-4' : ''
           }`}
@@ -92,6 +118,10 @@ export function TasksPage() {
     );
   };
 
+  const drop = (id: string, group: GroupName) => {
+    const task = items?.find((t) => t.id === id);
+    if (task) moveTo(task, group);
+  };
   const left = open(today).length;
   return (
     <div className="flex h-dvh">
@@ -114,15 +144,17 @@ export function TasksPage() {
 
           <div className="grid items-start gap-5 min-[1100px]:grid-cols-[minmax(0,1fr)_440px]">
             <div className="flex min-w-0 flex-col gap-5">
-              <Group title="Today" count={left > 0 ? `${left} left` : today.length > 0 ? 'All done' : ''}>
+              <Group name="today" onDrop={drop} title="Today" count={left > 0 ? `${left} left` : today.length > 0 ? 'All done' : ''}>
                 {items && today.length === 0 && <p className="text-tertiary py-row text-sm/[1.4]">Nothing for today</p>}
                 <ul className="flex flex-col gap-1.5">{today.map(row)}</ul>
                 <QuickAdd now={now} hour24={hour24} projects={projects} project={project} />
               </Group>
-              {([['This week', week], ['Later', later], ['No date', undated]] as const).map(
-                ([title, tasks]) =>
-                  tasks.length > 0 && (
-                    <Group key={title} title={title} count={open(tasks).length || 'All done'}>
+              {([['week', week], ['later', later], ['undated', undated]] as const).map(
+                ([name, tasks]) =>
+                  // While a task is held, every card shows, so it can be dropped on an empty one.
+                  (tasks.length > 0 || dragging) && (
+                    <Group key={name} name={name} onDrop={drop} title={GROUP_NAMES[name]} count={tasks.length === 0 ? '' : open(tasks).length || 'All done'}>
+                      {tasks.length === 0 && <p className="text-tertiary py-row text-sm/[1.4]">Drop a task here</p>}
                       <ul className="flex flex-col gap-1.5">{tasks.map(row)}</ul>
                     </Group>
                   ),
@@ -153,9 +185,14 @@ export function TasksPage() {
   );
 }
 
-function Group({ title, count, children }: { title: string; count: ReactNode; children: ReactNode }) {
+function Group({ name, title, count, onDrop, children }: { name: GroupName; title: string; count: ReactNode; onDrop: (id: string, group: GroupName) => void; children: ReactNode }) {
+  const zone = useDropZone('task', (id) => onDrop(id, name));
   return (
-    <section className="bg-surface border-subtle rounded-card p-card flex flex-col gap-1.5 border">
+    <section
+      {...zone.props}
+      aria-label={title}
+      className={`bg-surface rounded-card p-card animate-fade-in flex flex-col gap-1.5 border transition-colors ${zone.over ? 'border-accent bg-accent-soft/40' : 'border-subtle'}`}
+    >
       <div className="flex items-center justify-between gap-2.5">
         <h2 className="text-base/[1.35] font-semibold">{title}</h2>
         <span className="text-tertiary text-[13px]/[1.4] font-medium">{count}</span>

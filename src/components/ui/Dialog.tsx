@@ -33,7 +33,7 @@ export function Dialog({ title, detail, action, cancel = 'Cancel', width, icon, 
       aria-labelledby={titleId}
       onClose={onClose}
       style={{ width }}
-      className="bg-raised text-primary border-strong rounded-card backdrop:bg-inset/80 m-auto max-w-[calc(100vw-32px)] border p-7 shadow-xl"
+      className="bg-raised text-primary border-strong rounded-card backdrop:bg-inset/80 animate-settle m-auto max-w-[calc(100vw-32px)] border p-7 shadow-xl"
     >
       <form
         className="flex flex-col gap-4"

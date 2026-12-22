@@ -16,7 +16,8 @@ const countTab = () => {
   return opened;
 };
 
-export function HomeQuote() {
+/** `align` follows the corner it sits in. */
+export function HomeQuote({ align = 'right' }: { align?: 'left' | 'right' }) {
   const { onHome, builtIn, shuffle, every } = quoteOptions.use();
   const { items } = quoteList.use();
   const now = useNow();
@@ -34,7 +35,7 @@ export function HomeQuote() {
       title="Next quote"
       onPointerEnter={(e) => e.pointerType === 'mouse' && next()}
       onClick={next}
-      className="flex cursor-pointer flex-col items-end gap-1 text-right"
+      className={`flex cursor-pointer flex-col gap-1 ${align === 'right' ? 'items-end text-right' : 'items-start text-left'}`}
     >
       <span className="text-[17px]/[1.45] text-balance">“{quote.text}”</span>
       {quote.author && <span className="text-secondary text-[13px]/[1.4] font-medium">{quote.author}</span>}

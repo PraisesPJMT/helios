@@ -1,11 +1,12 @@
 import { AlarmClock } from 'lucide-react';
 import { useState } from 'react';
-import { type Alarm, alarmList, onceDate, removeAlarm } from '@/lib/alarms';
+import { type Alarm, alarmList, EARLY, earlyText, onceDate, removeAlarm } from '@/lib/alarms';
 import { dayKey, WEEKDAYS } from '@/lib/calendar';
 import { clockStore } from '@/lib/clock';
 import { add, replace } from '@/lib/list';
 import { newId } from '@/lib/lists';
 import { askOnce } from '@/lib/reminders';
+import { toUrl } from '@/lib/links';
 import { formatMinutes, minutes, pad } from '@/lib/time';
 import { timerOptions } from '@/lib/timer';
 import { Chip, SettingRow } from '../ui/controls';
@@ -28,6 +29,9 @@ export function AlarmDialog({ alarm, onClose }: { alarm?: Alarm; onClose: () => 
   const [days, setDays] = useState(alarm?.days ?? []);
   const [sound, setSound] = useState(alarm?.sound ?? timerOptions.get().sound);
   const [onArc, setOnArc] = useState(alarm?.onArc ?? true);
+  const [early, setEarly] = useState(alarm?.early ?? 0);
+  const [link, setLink] = useState(alarm?.link ?? '');
+  const [linkError, setLinkError] = useState('');
   const [error, setError] = useState('');
 
   const at = time ? minutes(time) : undefined;
@@ -38,6 +42,11 @@ export function AlarmDialog({ alarm, onClose }: { alarm?: Alarm; onClose: () => 
   const save = () => {
     if (!right) {
       setError('Use a whole number of minutes, from 5 to 720.');
+      return false;
+    }
+    const address = link.trim() ? toUrl(link) : undefined;
+    if (address === null) {
+      setLinkError('That is not a web address. The alarm has not been saved. Paste the meeting’s whole link, or leave it empty.');
       return false;
     }
     // It still rings if the answer is no.
@@ -53,6 +62,8 @@ export function AlarmDialog({ alarm, onClose }: { alarm?: Alarm; onClose: () => 
       onArc,
       on: true,
       saved: Date.now(),
+      ...(!often && early > 0 && { early }),
+      ...(address && { link: address }),
     };
     alarmList.update((all) => (alarm ? replace(all, saved) : add(all, saved)));
   };
@@ -77,6 +88,15 @@ export function AlarmDialog({ alarm, onClose }: { alarm?: Alarm; onClose: () => 
           <Chip selected={!often} onClick={() => setOften(false)}>At that time</Chip>
           <Chip selected={often} onClick={() => setOften(true)}>Every so often</Chip>
         </div>
+        {!often && (
+          <div role="group" aria-label="Before something starts" className="flex flex-wrap gap-2 pt-1">
+            {EARLY.map((m) => (
+              <Chip key={m} selected={early === m} onClick={() => setEarly(m)}>
+                {m === 0 ? 'On time' : earlyText(m)}
+              </Chip>
+            ))}
+          </div>
+        )}
         {often && (
           <div className="grid grid-cols-2 gap-3 pt-1">
             <Field
@@ -115,6 +135,17 @@ export function AlarmDialog({ alarm, onClose }: { alarm?: Alarm; onClose: () => 
           </p>
         )}
       </fieldset>
+      <Field
+        label="Meeting link"
+        type="url"
+        placeholder="https://meet.google.com/…"
+        error={linkError}
+        value={link}
+        onChange={(value) => {
+          setLink(value);
+          setLinkError('');
+        }}
+      />
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-2 text-base/[1.35] font-semibold">Sound</legend>
         <SoundChips value={sound} onChange={setSound} />

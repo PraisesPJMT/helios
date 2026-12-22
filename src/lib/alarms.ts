@@ -2,6 +2,7 @@ import { addDays, dayKey, type Occurrence, startOfDay, WEEKDAYS } from './calend
 import { type Item, insertAt, remove } from './list';
 import { createList } from './list-store';
 import type { Sound } from './sounds';
+import { nameFromUrl } from './links';
 import { formatMinutes } from './time';
 import { showToast } from './toast';
 
@@ -18,6 +19,10 @@ export interface Alarm extends Item {
   sound: Sound;
   onArc: boolean;
   on: boolean;
+  /** Rings this many minutes before something starts, such as a meeting. Left out for on time. */
+  early?: number;
+  /** A meeting's address, opened by "Join" on the ringing card. */
+  link?: string;
   /** When it was last saved, so a time that had already passed does not ring late. */
   saved: number;
 }
@@ -28,6 +33,8 @@ export const alarmList = createList<Alarm>('alarms', []);
 export interface Ringing extends Item {
   title: string;
   message: string;
+  /** A meeting to join. */
+  link?: string;
   sound: Sound;
   /** When it began to ring. */
   at: number;
@@ -86,10 +93,27 @@ function daysText({ days, date }: Pick<Alarm, 'days' | 'date'>, on: boolean, now
 /** "Weekdays", or "Every 90 minutes, 09:00 to 18:00". */
 export function alarmDetail(alarm: Alarm, now: Date, hour24: boolean): string {
   const days = daysText(alarm, isOn(alarm, now.getTime()), now);
-  if (!alarm.every) return days;
+  if (!alarm.every) return alarm.early ? `${days}, ${earlyText(alarm.early)}` : days;
   const { minutes, until } = alarm.every;
   const span = `Every ${minutes} minutes, ${formatMinutes(alarm.time, hour24)} to ${formatMinutes(until, hour24)}`;
   return alarm.days.length === 7 ? span : `${span}, ${/^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)/.test(days) ? days : days.toLowerCase()}`;
+}
+
+export const EARLY = [0, 5, 10, 15] as const;
+export const earlyText = (minutes: number) => `${minutes} ${minutes === 1 ? 'minute' : 'minutes'} early`;
+/** What a ringing alarm says: "Stand-up starts in 5 minutes" when it rings early. */
+export const ringTitle = ({ name, early }: Pick<Alarm, 'name' | 'early'>) =>
+  early ? `${name || 'It'} starts in ${early} ${early === 1 ? 'minute' : 'minutes'}` : name || 'Alarm';
+
+const MEETINGS: [RegExp, string][] = [[/(^|\.)meet\.google\.com$/, 'Meet'], [/(^|\.)zoom\.us$/, 'Zoom'], [/(^|\.)teams\.(microsoft|live)\.com$/, 'Teams']];
+/** "Meet" for a Google Meet link, else the site's name. */
+export function meetingName(link: string): string {
+  try {
+    const host = new URL(link).hostname;
+    return MEETINGS.find(([re]) => re.test(host))?.[1] ?? nameFromUrl(link);
+  } catch {
+    return 'Meeting';
+  }
 }
 
 // ---- In the calendar

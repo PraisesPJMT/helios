@@ -26,6 +26,15 @@ export interface Desk {
   mine: Pull[];
 }
 
+/** How the checks on your open pull requests stand, in a few words for the glance line. Nothing when none have checks. */
+export function buildWords(mine: Pull[]): { text: string; state: 'failing' | 'running' | 'passing' } | undefined {
+  const count = (c: Checks) => mine.filter((p) => p.checks === c).length;
+  const [failing, running, passing] = [count('failing'), count('running'), count('passing')];
+  if (failing) return { text: `${failing} ${failing === 1 ? 'build' : 'builds'} failing`, state: 'failing' };
+  if (running) return { text: `${running === 1 ? 'A build is' : `${running} builds are`} running`, state: 'running' };
+  if (passing) return { text: passing === 1 ? 'Your build is passing' : 'Your builds are passing', state: 'passing' };
+}
+
 export const REVIEWS = 'is:pr is:open archived:false review-requested:@me';
 export const MINE = 'is:pr is:open archived:false author:@me';
 const SHOWN = 20;

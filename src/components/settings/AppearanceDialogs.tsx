@@ -77,6 +77,7 @@ export function SetTimesDialog({ onClose }: { onClose: () => void }) {
   const [dayStart, setDayStart] = useState(saved.dayStart);
   const [nightStart, setNightStart] = useState(saved.nightStart);
   const [focusDark, setFocusDark] = useState(saved.focusDark);
+  const [fade, setFade] = useState(saved.fade);
   const [error, setError] = useState('');
 
   const save = () => {
@@ -84,7 +85,7 @@ export function SetTimesDialog({ onClose }: { onClose: () => void }) {
       setError('Both start at the same time. Your old times are still in use. Change one, then save.');
       return false;
     }
-    appearanceStore.set({ dayStart, nightStart, focusDark, schedule: 'times' });
+    appearanceStore.set({ dayStart, nightStart, focusDark, fade, schedule: 'times' });
   };
 
   return (
@@ -108,6 +109,7 @@ export function SetTimesDialog({ onClose }: { onClose: () => void }) {
         <Field type="time" required label="Night theme starts" value={nightStart} onChange={setNightStart} />
       </div>
       {error && <p role="alert" className="text-danger text-[13px]/[1.4] font-medium">{error}</p>}
+      <SettingRow title="Fade between them" detail="Changes over 30 minutes" checked={fade} onChange={setFade} />
       <SettingRow title="Stay dark in focus mode" detail="Until the session ends" checked={focusDark} onChange={setFocusDark} />
     </Dialog>
   );

@@ -2,10 +2,12 @@ import { useSearch } from '@tanstack/react-router';
 import { ChevronLeft, ChevronRight, Pencil } from 'lucide-react';
 import { useState } from 'react';
 import {
-  addMonths, calendarList, calendarOptions, type CalendarEvent, dayKey, dayName, eventList, eventsOn, eventTime, feedList, fromKey, MONTHS,
+  addDays, addMonths, calendarList, calendarOptions, type CalendarEvent, dayKey, dayName, eventList, eventsOn, eventTime, feedList, fromKey, MONTHS,
   monthName, monthWeeks, type Occurrence, WEEKDAYS, weekdays, weekNumber,
 } from '@/lib/calendar';
 import { clockStore } from '@/lib/clock';
+import { announce, carried, carries, dragProps } from '@/lib/drag';
+import { showToast } from '@/lib/toast';
 import { isStale } from '@/lib/feeds';
 import { replace } from '@/lib/list';
 import { useNow } from '@/lib/use-now';
@@ -34,6 +36,7 @@ export function CalendarPage() {
   const [shownDay, setDay] = useState<Date | null>(asked);
   const [editing, setEditing] = useState<Editing | null>(null);
   const [added, setAdded] = useState<string | null>(null);
+  const [overDay, setOverDay] = useState<string | null>(null);
 
   const month = shownMonth ?? now;
   const day = shownDay ?? now;
@@ -48,6 +51,19 @@ export function CalendarPage() {
     if (event) setEditing({ event, day });
   };
 
+  /** Moves one of your events to another day, keeping its times, with Undo. */
+  const moveEvent = (id: string, to: Date) => {
+    const event = own.find((e) => e.id === id);
+    const date = dayKey(to);
+    if (!event || event.date === date) return;
+    eventList.update((all) => replace(all, { ...event, date, saved: Date.now() }));
+    setAdded(id);
+    announce(`${event.title} moved to ${dayName(to)}`);
+    showToast(`${event.title} moved to ${dayName(to)}`, () => eventList.update((all) => replace(all, event)));
+  };
+  // Alt with an arrow moves an event a day, or a week, as dragging it does.
+  const STEPS: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
+
   const chip = (event: Occurrence, today: boolean) => {
     const look = today
       ? 'bg-accent text-accent-contrast border-transparent'
@@ -58,7 +74,21 @@ export function CalendarPage() {
     const title = `${event.title}, ${eventTime(event, hour24)}`;
     // Events from a calendar address can only be read.
     return own.some((e) => e.id === event.id) ? (
-      <button key={event.id} type="button" title={title} onClick={() => edit(event.id)} className={`${className} cursor-pointer`}>
+      <button
+        key={event.id}
+        type="button"
+        title={title}
+        aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown"
+        onClick={() => edit(event.id)}
+        onKeyDown={(e) => {
+          const step = e.altKey ? STEPS[e.key] : undefined;
+          if (step === undefined) return;
+          e.preventDefault();
+          moveEvent(event.id, addDays(fromKey(own.find((o) => o.id === event.id)!.date), step));
+        }}
+        {...dragProps('event', event.id)}
+        className={`${className} cursor-grab transition-[background-color,translate] hover:-translate-y-px active:cursor-grabbing`}
+      >
         {event.title}
       </button>
     ) : (
@@ -118,9 +148,21 @@ export function CalendarPage() {
                     <div
                       key={dayKey(date)}
                       onClick={(e) => e.target === e.currentTarget && setEditing({ day: date })}
-                      className={`border-subtle flex min-w-0 flex-col gap-[5px] border-t p-2.5 ${d > 0 || options.weekNumbers ? 'border-l' : ''} ${
+                      onDragOver={(e) => {
+                        if (!carries(e, 'event')) return;
+                        e.preventDefault();
+                        setOverDay(dayKey(date));
+                      }}
+                      onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && setOverDay(null)}
+                      onDrop={(e) => {
+                        if (!carries(e, 'event')) return;
+                        e.preventDefault();
+                        setOverDay(null);
+                        moveEvent(carried(e, 'event'), date);
+                      }}
+                      className={`border-subtle flex min-w-0 flex-col gap-[5px] border-t p-2.5 transition-colors ${d > 0 || options.weekNumbers ? 'border-l' : ''} ${
                         weeks.length > 5 ? 'h-[110px]' : 'h-[132px]'
-                      } ${today ? 'bg-accent-soft' : ''}`}
+                      } ${overDay === dayKey(date) ? 'bg-accent-soft ring-accent ring-2 ring-inset' : today ? 'bg-accent-soft' : 'hover:bg-inset/40'}`}
                     >
                       <button
                         type="button"

@@ -10,6 +10,8 @@ interface FaceProps {
   second: (children: ReactNode) => ReactNode;
   now: Date;
   hour24: boolean;
+  /** For faces that show seconds without a hand. */
+  showSeconds: boolean;
 }
 
 // Every face is drawn in a 220 square around its centre, with hands pointing at 12.
@@ -50,12 +52,13 @@ function Classic({ hour, minute, second }: FaceProps) {
   );
 }
 
-function Minimal({ hour, minute }: FaceProps) {
+function Minimal({ hour, minute, second }: FaceProps) {
   return (
     <>
       <Plate ring={false} />
       {hour(<Line from={0} to={54} width={9} />)}
       {minute(<Line from={0} to={84} width={5} className="stroke-accent" />)}
+      {second(<Line from={-14} to={90} width={1.5} className="stroke-secondary" />)}
       <Hub r={8} className="fill-primary" />
     </>
   );
@@ -93,7 +96,7 @@ function Station({ hour, minute, second }: FaceProps) {
   );
 }
 
-function Orbit({ hour, minute }: FaceProps) {
+function Orbit({ hour, minute, second }: FaceProps) {
   // The wider circle in the canvas colour leaves a gap in the orbit around each planet.
   const planet = (orbit: number, r: number, className: string) => (
     <>
@@ -108,11 +111,13 @@ function Orbit({ hour, minute }: FaceProps) {
       <Hub r={22} />
       {hour(planet(66, 13, 'fill-primary'))}
       {minute(planet(103, 8, 'fill-secondary'))}
+      {/* Seconds are a small moon on the inner edge of the hub. */}
+      {second(<circle cx={C} cy={C - 30} r="4" className="fill-accent" />)}
     </>
   );
 }
 
-function Rings({ now, hour24 }: FaceProps) {
+function Rings({ now, hour24, showSeconds }: FaceProps) {
   const m = now.getMinutes();
   const ring = (r: number, part: number, className: string) => (
     <>
@@ -133,6 +138,20 @@ function Rings({ now, hour24 }: FaceProps) {
     <>
       {ring(101, m / 60, 'stroke-accent')}
       {ring(79, ((now.getHours() % 12) + m / 60) / 12, 'stroke-primary')}
+      {/* Seconds fill a thin ring inside the hours, and empty again each minute. */}
+      {showSeconds && (
+        <circle
+          cx={C}
+          cy={C}
+          r="62"
+          strokeWidth="4"
+          pathLength="1"
+          strokeDasharray={`${now.getSeconds() / 60} 1`}
+          transform={`rotate(-90 ${C} ${C})`}
+          strokeLinecap="round"
+          className="stroke-secondary"
+        />
+      )}
       <Label x={C} y={C}>{`${hourText(now.getHours(), hour24)}:${pad(m)}`}</Label>
     </>
   );
@@ -187,6 +206,7 @@ export function AnalogClock({ face, now, settings, className }: Props) {
       <Face
         now={now}
         hour24={settings.hour24}
+        showSeconds={settings.secondHand}
         hour={hand((h * 3600 + m * 60 + extra) / 43_200, 43_200)}
         minute={hand((m * 60 + extra) / 3600, 3600)}
         second={settings.secondHand ? hand((smooth ? s : Math.floor(s)) / 60, 60) : () => null}

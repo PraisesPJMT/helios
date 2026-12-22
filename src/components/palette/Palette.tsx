@@ -243,7 +243,7 @@ function PaletteDialog({ start }: { start: string }) {
       onClose={closePalette}
       // A press on the dimmed page around it closes it.
       onClick={(e) => e.target === ref.current && close()}
-      className="bg-raised text-primary border-strong rounded-card backdrop:bg-inset/80 mx-auto mt-[min(133px,12dvh)] max-h-[min(720px,80dvh)] w-[680px] max-w-[calc(100vw-32px)] overflow-hidden border p-0 shadow-xl"
+      className="bg-raised text-primary border-strong rounded-card backdrop:bg-inset/80 animate-pop mx-auto mt-[min(133px,12dvh)] max-h-[min(720px,80dvh)] w-[680px] max-w-[calc(100vw-32px)] overflow-hidden border p-0 shadow-xl"
     >
       <div className="flex max-h-[inherit] flex-col">
         <div className="flex items-center gap-3 px-5 py-[18px]">

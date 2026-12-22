@@ -4,12 +4,13 @@ import { type ReactNode, useState } from 'react';
 import { appearanceStore, dayTimes, placeStore } from '@/lib/appearance';
 import { calendarOptions } from '@/lib/calendar';
 import {
-  ANALOG_FACES, type AnalogFace, ARC_STYLES, type ArcStyle, type ClockSettings, clockStore, DIGITAL_FACES, type DigitalFace,
+  ANALOG_FACES, type AnalogFace, ARC_STYLES, type ArcStyle, CLOCK_SIZE_NAMES, CLOCK_SIZES, type ClockSettings, type ClockSize, clockStore, DATE_FORMATS,
+  DATE_SIZES, type DateFormat, type DateSize, DIGITAL_FACES, type DigitalFace, formatDateAs,
 } from '@/lib/clock';
 import { formatMinutes } from '@/lib/time';
 import { AnalogClock } from '../clock/AnalogClock';
 import { ClockStage } from '../clock/ClockStage';
-import { DigitalClock, formatDate } from '../clock/DigitalClock';
+import { DigitalClock } from '../clock/DigitalClock';
 import { useClockTime } from '../clock/useClockTime';
 import { buttonClass, Card, Chip, SettingRow, Toggle } from '../ui/controls';
 import { Fit } from '../ui/Fit';
@@ -84,15 +85,46 @@ export function ClockPage() {
           <div className={`${GRID} gap-5`}>
             <Card title="Show">
               {tab === 'digital'
-                ? row('seconds', 'Seconds', 'Mono, Flip and Dots')
-                : row('secondHand', 'Second hand', 'Moves once a second')}
-              {row('date', 'Date', formatDate(now))}
+                ? row('seconds', 'Seconds', 'On every face')
+                : row('secondHand', 'Second hand', 'Orbit shows a small moon, Rings a thin ring')}
+              {row('date', 'Date', formatDateAs(now, clock.dateFormat))}
             </Card>
             <Card title="Format">
               {tab === 'digital'
                 ? row('hour24', '24 hour time', '10:42 instead of 10:42 am')
                 : row('smooth', 'Smooth hands', 'Glide instead of tick')}
               {row('dayArc', 'Day arc', `Style: ${ARC_STYLES[clock.arcStyle].name}. Change it in the Day arc tab.`)}
+            </Card>
+          </div>
+
+          <div className={`${GRID} gap-5`}>
+            <Card title="Size">
+              <Choice
+                title="Clock"
+                detail={`${Math.round(CLOCK_SIZES[clock.size] * 100)}% on Home, with the day arc around it`}
+                options={Object.entries(CLOCK_SIZE_NAMES) as [ClockSize, string][]}
+                value={clock.size}
+                onChange={(size) => set({ size })}
+              />
+              <Choice
+                title="Date"
+                detail={clock.date ? 'Under the clock' : 'The date is turned off'}
+                options={Object.entries(DATE_SIZES) as [DateSize, string][]}
+                value={clock.dateSize}
+                onChange={(dateSize) => set({ dateSize })}
+                disabled={!clock.date}
+              />
+            </Card>
+            <Card title="Date format">
+              <Choice
+                title="Written as"
+                detail={formatDateAs(now, clock.dateFormat)}
+                options={(Object.keys(DATE_FORMATS) as DateFormat[]).map((f) => [f, DATE_FORMATS[f].name])}
+                value={clock.dateFormat}
+                onChange={(dateFormat) => set({ dateFormat })}
+                disabled={!clock.date}
+                example={(f) => formatDateAs(now, f)}
+              />
             </Card>
           </div>
         </>
@@ -185,5 +217,55 @@ function FaceCard({ name, detail, selected, onSelect, children }: FaceCardProps)
         <span className="text-tertiary text-[13px]">{detail}</span>
       </span>
     </button>
+  );
+}
+
+interface ChoiceProps<T extends string> {
+  title: string;
+  detail: string;
+  options: [T, string][];
+  value: T;
+  onChange: (value: T) => void;
+  disabled?: boolean;
+  /** Shown when a chip is pointed at, so each choice can be seen before it is made. */
+  example?: (value: T) => string;
+}
+
+/** A setting with a few named choices, as chips. Arrow keys move between them, as in any radio group. */
+function Choice<T extends string>({ title, detail, options, value, onChange, disabled, example }: ChoiceProps<T>) {
+  const move = (e: React.KeyboardEvent, at: number) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const next = options[(at + step + options.length) % options.length]![0];
+    onChange(next);
+    (e.currentTarget.parentElement?.children[(at + step + options.length) % options.length] as HTMLElement | undefined)?.focus();
+  };
+  return (
+    <fieldset disabled={disabled} className="py-row flex min-w-0 flex-col gap-2.5 disabled:opacity-45">
+      <legend className="contents">
+        <span className="flex flex-col gap-0.5 font-medium">
+          <span className="text-sm/[1.4]">{title}</span>
+          <span className="text-tertiary text-[13px]/[1.4]">{detail}</span>
+        </span>
+      </legend>
+      <div role="radiogroup" aria-label={title} className="flex flex-wrap gap-2">
+        {options.map(([option, name], i) => (
+          <Chip
+            key={option}
+            role="radio"
+            aria-checked={value === option}
+            aria-pressed={undefined}
+            tabIndex={value === option ? 0 : -1}
+            title={example?.(option)}
+            selected={value === option}
+            onClick={() => onChange(option)}
+            onKeyDown={(e) => move(e, i)}
+          >
+            {name}
+          </Chip>
+        ))}
+      </div>
+    </fieldset>
   );
 }

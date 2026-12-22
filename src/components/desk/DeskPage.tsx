@@ -102,7 +102,7 @@ const CHECKS: Record<Checks, { icon: ReactNode; words: (p: Pull) => string }> = 
   none: { icon: <GitPullRequest size={18} className="text-tertiary" />, words: () => 'no checks' },
 };
 
-function PullRow({ pull }: { pull: Pull }) {
+export function PullRow({ pull }: { pull: Pull }) {
   const { icon, words } = CHECKS[pull.checks];
   return (
     <li>
@@ -149,7 +149,7 @@ function PullCards() {
 
 const DOT: Record<PortCheck['state'], string> = { running: 'bg-success', stopped: 'bg-strong', unknown: 'bg-strong' };
 
-function LocalServers({ ports }: { ports: number[] }) {
+export function LocalServers({ ports }: { ports: number[] }) {
   const client = useQueryClient();
   const allowed = useQuery({ queryKey: ['desk', 'localhost'], queryFn: mayReachLocalhost, staleTime: Infinity });
   const checks = useQuery({
@@ -307,10 +307,10 @@ function Snippets() {
             <button
               type="button"
               title="Copy"
-              aria-label={`Copy ${s.title}`}
               onClick={() => navigator.clipboard.writeText(s.code).then(() => showToast(`${s.title} copied`), () => {})}
               className={`${BOX} hover:inset-ring-strong max-h-[140px] cursor-copy overflow-auto text-left whitespace-pre hover:inset-ring`}
             >
+              <span className="sr-only">Copy {s.title}: </span>
               {s.code}
             </button>
           </li>

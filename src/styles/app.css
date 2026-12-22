@@ -38,10 +38,28 @@
   --spacing-card: var(--d-space-card);
   --spacing-row: var(--d-space-row);
   --spacing-control: var(--d-size-control);
+
+  /* Small movements: a menu pops, a bar or toast rises, a dialog settles. All stop for reduced motion. */
+  --animate-pop: pop 140ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  --animate-rise: rise 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-fade-in: fade-in 180ms ease-out;
+  --animate-settle: settle 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 @keyframes turn {
   to { transform: rotate(360deg); }
+}
+@keyframes pop {
+  from { opacity: 0; scale: 0.96; }
+}
+@keyframes rise {
+  from { opacity: 0; translate: 0 8px; }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+}
+@keyframes settle {
+  from { opacity: 0; scale: 0.98; translate: 0 6px; }
 }
 
 @layer base {
@@ -53,9 +71,40 @@
     outline: 2px solid var(--accent-default);
     outline-offset: 2px;
   }
+  ::selection {
+    background: var(--accent-soft);
+  }
+  /* Thin scroll bars in the theme's colours, and smooth scrolling where motion is welcome. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html { scroll-behavior: smooth; }
+  }
+  /* Controls ease between states as the pointer comes and goes. */
+  a, button, summary, input, select, textarea, [role='button'], [role='menuitem'], [role='option'], [role='tab'] {
+    transition-property: color, background-color, border-color, outline-color, box-shadow, opacity, translate, scale;
+    transition-duration: 150ms;
+    transition-timing-function: ease-out;
+  }
+  button:not(:disabled), [role='button'], summary {
+    cursor: pointer;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     * { transition: none !important; animation: none !important; }
   }
+}
+
+/* The first thing Tab reaches: a way past the rail and the corners to what the page is for. */
+.skip-link {
+  @apply bg-accent text-accent-contrast rounded-control fixed top-3 left-3 z-50 -translate-y-20 px-4 py-2 text-sm font-semibold focus:translate-y-0;
+}
+
+/* A list that scrolls fades out at the edge that has more, so it is clear there is more. */
+.scroll-fade {
+  mask-image: linear-gradient(to bottom, black calc(100% - 24px), transparent);
 }
 
 /* Over a wallpaper, panels turn to glass: the surface colour at 74%, blurring what is behind. */

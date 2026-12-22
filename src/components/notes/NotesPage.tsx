@@ -1,7 +1,8 @@
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
-import { CircleAlert, CircleCheck, Globe, NotebookPen, Plus, RefreshCw, Search } from 'lucide-react';
+import { CircleAlert, CircleCheck, FileUp, Globe, NotebookPen, Plus, RefreshCw, Search, Upload } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { clockStore } from '@/lib/clock';
+import { useFileDrop } from '@/lib/drag';
 import { allowFolder, canUseFolder, chooseFolder, folderInfo, syncFolder, useFolder } from '@/lib/folder';
 import { services } from '@/lib/services';
 import { add } from '@/lib/list';
@@ -56,6 +57,13 @@ export function NotesPage() {
   const conflict = lists[at]?.find((c) => c.id === note?.id);
 
   const open = (id: string) => void navigate({ to: '/notes', search: { note: id }, replace: true });
+  const bring = async (files: File[]) => {
+    const added = await importFiles(files);
+    if (added[0]) open(added[0].id);
+    if (added.length > 0) showToast(added.length === 1 ? `${added[0]!.title} added` : `${added.length} notes added`);
+  };
+  // Markdown files dropped anywhere on the page become notes. Pictures are left to the editor.
+  const drop = useFileDrop(bring, (f) => /\.(md|markdown|txt)$/i.test(f.name), (mime) => !mime.startsWith('image/'));
   const make = (title = UNTITLED) => {
     const made = newNote(title, tag && title === UNTITLED ? [tag] : []);
     noteList.update((all) => add(all, made));
@@ -69,11 +77,29 @@ export function NotesPage() {
   };
 
   return (
-    <div className="flex h-dvh">
+    <div {...drop.props} className="relative flex h-dvh">
+      {drop.over && (
+        <div aria-hidden className="bg-canvas/80 border-accent rounded-card animate-fade-in pointer-events-none absolute inset-3 z-30 grid place-items-center border-2 border-dashed">
+          <p className="text-accent flex items-center gap-2 text-lg font-semibold">
+            <FileUp size={22} />
+            Drop Markdown files to add them as notes
+          </p>
+        </div>
+      )}
       <AppRail />
       <nav aria-label="Notes" className="bg-surface border-subtle flex w-[264px] shrink-0 flex-col gap-1.5 overflow-y-auto border-r px-4 py-8">
         <div className="flex items-center justify-between pl-2">
           <h2 className="font-display text-[28px]/[1.2] font-medium tracking-[-0.01em]">Notes</h2>
+          <span className="flex-1" />
+          <button
+            type="button"
+            aria-label="Import Markdown files"
+            title="Import Markdown files, or drop them here"
+            onClick={() => picker.current?.click()}
+            className="rounded-tile border-subtle bg-surface text-secondary hover:text-primary mr-1.5 grid size-11 cursor-pointer place-items-center border"
+          >
+            <Upload size={20} />
+          </button>
           <button
             type="button"
             aria-label="New note"
@@ -156,8 +182,7 @@ export function NotesPage() {
         onChange={async (e) => {
           const files = [...(e.target.files ?? [])];
           e.target.value = '';
-          const added = await importFiles(files);
-          if (added[0]) open(added[0].id);
+          await bring(files);
         }}
       />
     </div>
