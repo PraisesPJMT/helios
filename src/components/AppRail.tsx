@@ -1,4 +1,5 @@
 import { Link, type LinkProps } from '@tanstack/react-router';
+import { toolOfPath, useToolsOn } from '@/lib/tools';
 import { Calendar, Lightbulb, ListChecks, type LucideIcon, NotebookPen, Settings, Sun, Terminal, Timer } from 'lucide-react';
 
 const TILE = 'rounded-tile grid size-11 shrink-0 place-items-center border border-transparent text-secondary';
@@ -16,6 +17,7 @@ const TOOLS: [name: string, icon: LucideIcon, to?: LinkProps['to']][] = [
 ];
 
 export function AppRail() {
+  const on = useToolsOn();
   return (
     <nav
       aria-label="Tools"
@@ -25,7 +27,7 @@ export function AppRail() {
         <Sun size={20} />
       </Link>
       <hr className="border-subtle w-6 shrink-0" />
-      {TOOLS.map(([name, Icon, to]) =>
+      {TOOLS.filter(([, , to]) => !to || on[toolOfPath(to)!]).map(([name, Icon, to]) =>
         to ? (
           <Link key={name} to={to} aria-label={name} title={name} className={`${TILE} hover:text-primary`} activeProps={ACTIVE}>
             <Icon size={20} />

@@ -3,6 +3,7 @@ import { Calendar, Lightbulb, ListChecks, NotebookPen, Settings, Terminal, Timer
 import { type FocusEvent, useEffect, useRef, useState } from 'react';
 import { addDays, calendarOptions, eventsOn, eventSoon, monthName, startOfDay } from '@/lib/calendar';
 import { clockStore } from '@/lib/clock';
+import { useToolsOn } from '@/lib/tools';
 import { useNow } from '@/lib/use-now';
 import { EventRow } from '../calendar/EventRow';
 import { MiniMonth } from '../calendar/MiniMonth';
@@ -15,25 +16,36 @@ const CLOSE_AFTER = 200;
 /** The tools at the bottom right of Home. More join as they are built. */
 export function Dock() {
   const { home } = calendarOptions.use();
+  const on = useToolsOn();
   return (
     <div className="relative shrink-0">
       <nav aria-label="Tools" className="bg-surface border-subtle rounded-card flex items-center gap-0.5 border p-[5px]">
         {home !== 'off' && <CalendarTile pinned={home === 'always'} />}
-        <Link to="/notes" aria-label="Notes" title="Notes" className={TILE}>
-          <NotebookPen size={20} />
-        </Link>
-        <Link to="/ideas" aria-label="Ideas" title="Ideas" className={TILE}>
-          <Lightbulb size={20} />
-        </Link>
-        <Link to="/tasks" aria-label="Tasks" title="Tasks" className={TILE}>
-          <ListChecks size={20} />
-        </Link>
-        <Link to="/timer" aria-label="Timer and alarms" title="Timer and alarms" className={TILE}>
-          <Timer size={20} />
-        </Link>
-        <Link to="/desk" aria-label="Developer desk" title="Developer desk" className={TILE}>
-          <Terminal size={20} />
-        </Link>
+        {on.notes && (
+          <Link to="/notes" aria-label="Notes" title="Notes" className={TILE}>
+            <NotebookPen size={20} />
+          </Link>
+        )}
+        {on.ideas && (
+          <Link to="/ideas" aria-label="Ideas" title="Ideas" className={TILE}>
+            <Lightbulb size={20} />
+          </Link>
+        )}
+        {on.tasks && (
+          <Link to="/tasks" aria-label="Tasks" title="Tasks" className={TILE}>
+            <ListChecks size={20} />
+          </Link>
+        )}
+        {on.timer && (
+          <Link to="/timer" aria-label="Timer and alarms" title="Timer and alarms" className={TILE}>
+            <Timer size={20} />
+          </Link>
+        )}
+        {on.desk && (
+          <Link to="/desk" aria-label="Developer desk" title="Developer desk" className={TILE}>
+            <Terminal size={20} />
+          </Link>
+        )}
         <hr className="bg-subtle h-6 w-px border-0" />
         <Link to="/settings/appearance" aria-label="Settings" title="Settings" className={TILE}>
           <Settings size={20} />

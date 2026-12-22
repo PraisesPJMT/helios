@@ -3,6 +3,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { useEffect, useLayoutEffect } from 'react';
 import { CalendarPage } from './components/calendar/CalendarPage';
 import { DeskPage } from './components/desk/DeskPage';
+import { FirstRun } from './components/first-run/FirstRun';
 import { Palette } from './components/palette/Palette';
 import { useShortcuts } from './components/palette/use-shortcuts';
 import { ShortcutHelp } from './components/shortcuts/ShortcutHelp';
@@ -26,6 +27,7 @@ import { RingingOverlay } from './components/timer/RingingCards';
 import { TimerPage } from './components/timer/TimerPage';
 import { Toaster } from './components/ui/Toaster';
 import { appearanceStore, applyAppearance } from './lib/appearance';
+import { firstRunStore } from './lib/first-run';
 import { watchFolder } from './lib/folder';
 import { watchSync } from './lib/services';
 import { queryClient, useDeskWatch } from './lib/use-desk';
@@ -59,7 +61,16 @@ function DeskWatch() {
 }
 
 const root = createRootRoute({ component: Root, notFoundComponent: Home });
-const home = createRoute({ getParentRoute: () => root, path: '/', component: Home });
+const home = createRoute({
+  getParentRoute: () => root,
+  path: '/',
+  component: Home,
+  // A new install starts with first run.
+  beforeLoad: () => {
+    if (!firstRunStore.get().done) throw redirect({ to: '/welcome', replace: true });
+  },
+});
+const welcome = createRoute({ getParentRoute: () => root, path: '/welcome', component: FirstRun });
 const calendar = createRoute({
   getParentRoute: () => root,
   path: '/calendar',
@@ -114,6 +125,7 @@ const timerSettings = createRoute({ getParentRoute: () => settings, path: '/time
 export const router = createRouter({
   routeTree: root.addChildren([
     home,
+    welcome,
     calendar,
     ideas,
     notes,

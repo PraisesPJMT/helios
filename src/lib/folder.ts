@@ -62,7 +62,7 @@ export const LISTS: Record<string, string> = {
   calendars: 'calendars', events: 'events', tasks: 'tasks', alarms: 'alarms', 'focus-log': 'focus-sessions', ideas: 'ideas', snippets: 'snippets',
 };
 /** These belong to this computer: where it is, its folder, how it syncs and the timer that is running. */
-export const LOCAL = ['helios:place', 'helios:folder', 'helios:timer', 'helios:sync', 'helios:github', 'helios:drive', 'helios:switched', 'helios:hidden'];
+export const LOCAL = ['helios:place', 'helios:first-run', 'helios:folder', 'helios:timer', 'helios:sync', 'helios:github', 'helios:drive', 'helios:switched', 'helios:hidden'];
 export const SETTINGS = 'settings.json';
 
 export const json = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`;
@@ -319,8 +319,11 @@ interface Saved extends Item {
   handle: FileSystemDirectoryHandle;
 }
 
-/** Lets the person choose a folder. False when they close the window without choosing. Call it straight from a click. */
-export async function chooseFolder(): Promise<boolean> {
+/**
+ * Lets the person choose a folder. False when they close the window without choosing. Call it straight from a click.
+ * With `inside`, a folder of that name is made in the one chosen, unless the chosen one already has that name.
+ */
+export async function chooseFolder(inside?: string): Promise<boolean> {
   let picked: Directory;
   try {
     picked = (await window.showDirectoryPicker!({ ...READ_WRITE, id: 'helios', startIn: 'documents' })) as Directory;
@@ -328,6 +331,7 @@ export async function chooseFolder(): Promise<boolean> {
     if ((error as DOMException).name === 'AbortError') return false;
     throw error;
   }
+  if (inside && picked.name !== inside) picked = (await picked.getDirectoryHandle(inside, { create: true })) as Directory;
   const same = folder ? await folder.isSameEntry(picked).catch(() => false) : false;
   if (!same) {
     await alone(async () => {

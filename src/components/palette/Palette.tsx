@@ -12,11 +12,13 @@ import { add, remove } from '@/lib/list';
 import { aiList, aiOptions, engineList, newId, searchOptions } from '@/lib/lists';
 import { findNotes, newNote, noteList } from '@/lib/notes';
 import { closePalette, matches, readIntents, usePalette } from '@/lib/palette';
+import { quoteOptions } from '@/lib/quotes';
 import { askable, queryUrl, readQuery } from '@/lib/search';
 import { keysOf, keysText, type ShortcutId, shortcutStore, stepOf } from '@/lib/shortcuts';
 import { open as openTasks, projectsOf, taskFromText, taskList } from '@/lib/tasks';
 import { timerOptions } from '@/lib/timer';
 import { showToast } from '@/lib/toast';
+import { toolOfPath, useToolsOn } from '@/lib/tools';
 import { TOOLS } from '../desk/ToolDialog';
 import { KeyCap } from '../ui/controls';
 import { SiteIcon } from '../ui/SiteIcon';
@@ -88,6 +90,8 @@ function PaletteDialog({ start }: { start: string }) {
   const { newTab } = searchOptions.use();
   const { focus: focusMinutes } = timerOptions.use();
   const act = useActions();
+  const on = useToolsOn();
+  const { onHome: quotesOn } = quoteOptions.use();
   useEffect(() => ref.current?.showModal(), []);
 
   const close = () => ref.current?.close();
@@ -108,15 +112,15 @@ function PaletteDialog({ start }: { start: string }) {
   if (typed.length >= 2) {
     const wanted = typed.toLowerCase();
     const desk = client.getQueryData<Desk>(['desk', 'pulls']);
-    const pulls = desk ? [...desk.reviews, ...desk.mine.filter((m) => !desk.reviews.some((r) => r.url === m.url))] : [];
+    const pulls = desk && on.desk ? [...desk.reviews, ...desk.mine.filter((m) => !desk.reviews.some((r) => r.url === m.url))] : [];
     const rows: Row[] = [
-      ...findNotes(notes, typed).slice(0, MOST_OF_EACH).map((n): Row => ({
+      ...(on.notes ? findNotes(notes, typed) : []).slice(0, MOST_OF_EACH).map((n): Row => ({
         key: `note ${n.id}`, icon: icon(NotebookPen), title: n.title, code: 'note', run: go('/notes', { note: n.id }),
       })),
       ...pulls.filter((p) => matches(wanted, p.title, [p.repo, String(p.number)])).slice(0, MOST_OF_EACH).map((p): Row => ({
         key: `pull ${p.url}`, icon: icon(GitPullRequest), title: p.title, code: `${p.repo} #${p.number}`, run: run(() => void window.open(p.url, '_blank', 'noopener')),
       })),
-      ...openTasks(tasks).filter((t) => matches(wanted, t.title, t.project ? [t.project] : [])).slice(0, MOST_OF_EACH).map((t): Row => ({
+      ...(on.tasks ? openTasks(tasks) : []).filter((t) => matches(wanted, t.title, t.project ? [t.project] : [])).slice(0, MOST_OF_EACH).map((t): Row => ({
         key: `task ${t.id}`, icon: icon(ListChecks), title: t.title, code: 'task', run: go('/tasks', { task: t.id }),
       })),
     ];
@@ -144,7 +148,8 @@ function PaletteDialog({ start }: { start: string }) {
   const actions: Row[] = [];
   const intents = readIntents(text);
   let newTask: Row | undefined;
-  for (const intent of intents) {
+  const intentTool = { focus: on.timer, task: on.tasks, note: on.notes, uuid: true };
+  for (const intent of intents.filter((i) => intentTool[i.kind])) {
     if (intent.kind === 'focus') {
       const minutes = intent.minutes ?? focusMinutes;
       actions.push({ key: 'focus', icon: icon(Timer), title: `Start ${minutes} minute focus`, code: `focus ${minutes}`, run: run(() => startFocusFor(minutes)) });
@@ -177,6 +182,7 @@ function PaletteDialog({ start }: { start: string }) {
       });
     }
   }
+  const commandTool: Record<string, boolean> = { 'new-note': on.notes, 'new-task': on.tasks, 'focus-toggle': on.timer, quote: quotesOn };
   const commands: (Row & { also?: string[] })[] = [
     { key: 'new-note', icon: icon(NotebookPen), title: 'New note', keys: keys('newNote'), also: ['write'], run: run(act.newNote) },
     { key: 'new-task', icon: icon(Plus), title: 'New task', keys: keys('newTask'), also: ['todo', 'add'], run: run(act.newTask) },
@@ -186,8 +192,11 @@ function PaletteDialog({ start }: { start: string }) {
     { key: 'quote', icon: icon(Quote), title: 'Next quote', keys: keys('quote'), run: run(act.quote) },
     { key: 'help', icon: icon(Keyboard), title: 'Show all shortcuts', keys: keys('help'), also: ['keys', 'keyboard'], run: run(act.help) },
     ...TOOLS.map((tool) => ({ key: `tool ${tool}`, icon: icon(Terminal), title: `${tool} tool`, code: 'desk', also: ['convert', 'quick'], run: go('/desk', { tool }) })),
-  ];
-  const places = PLACES.map((p): Row & { also?: string[] } => ({ key: `go ${p.to}`, icon: icon(p.icon), title: p.title, keys: p.shortcut && keys(p.shortcut), also: p.also, run: go(p.to) }));
+  ].filter((c) => (c.key.startsWith('tool ') ? on.desk : commandTool[c.key] ?? true));
+  const places = PLACES.filter((p) => {
+    const tool = toolOfPath(p.to as string);
+    return !tool || on[tool];
+  }).map((p): Row & { also?: string[] } => ({ key: `go ${p.to}`, icon: icon(p.icon), title: p.title, keys: p.shortcut && keys(p.shortcut), also: p.also, run: go(p.to) }));
   if (typed) {
     const found = [...commands, ...places].filter((c) => matches(typed, c.title, c.also));
     // "todo" in front asks for a task. Without it, any words could be one, so it comes after what they name.

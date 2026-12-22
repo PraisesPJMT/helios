@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { createMatcher, hasModifier, keysOf, SHORTCUT_IDS, type ShortcutId, shortcutStore, stepOf } from '@/lib/shortcuts';
+import { shortcutOn, toolsOn } from '@/lib/tools';
 import { useActions } from './use-actions';
 
 /** Where typing goes to the page itself, so a single letter is a letter there. */
@@ -27,7 +28,8 @@ export function useShortcuts() {
       // Space and Enter press the button they are on.
       if ((step === 'Space' || step === 'Enter') && target?.closest('button, a, summary, [role=button], [role=option]')) return;
       const found = match(step, Date.now());
-      if (!found) return;
+      // A tool that is turned off leaves its keys to the browser.
+      if (!found || (found !== 'waiting' && !shortcutOn(found, toolsOn()))) return;
       e.preventDefault();
       if (found !== 'waiting') latest.current[found]();
     };

@@ -20,7 +20,7 @@ const DENSITY = {
   spacious: { name: 'Spacious', gap: 'gap-[11px]' },
 };
 
-const THEME_GRID = 'grid grid-cols-[repeat(auto-fit,minmax(270px,1fr))] gap-x-[18px] gap-y-3.5';
+export const THEME_GRID = 'grid grid-cols-[repeat(auto-fit,minmax(270px,1fr))] gap-x-[18px] gap-y-3.5';
 
 const entries = <K extends string, V>(o: Record<K, V>) => Object.entries(o) as [K, V][];
 export const themeName = (theme: string) => theme[0]!.toUpperCase() + theme.slice(1);
@@ -206,17 +206,19 @@ function Schedule({ appearance, onSetTimes }: { appearance: Appearance; onSetTim
 
 interface ThemeCardProps {
   name: string;
+  /** First run shows them a little taller. */
+  tall?: boolean;
   detail?: string;
   selected: boolean;
   onClick: () => void;
   children: ReactNode;
 }
 
-function ThemeCard({ name, detail, selected, onClick, children }: ThemeCardProps) {
+export function ThemeCard({ name, detail, selected, onClick, children, tall }: ThemeCardProps) {
   return (
     <button type="button" aria-pressed={selected} onClick={onClick} className="group flex cursor-pointer flex-col gap-2 text-left">
       <span
-        className={`rounded-card relative flex h-[112px] w-full overflow-hidden after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] ${
+        className={`rounded-card relative flex ${tall ? 'h-[130px]' : 'h-[112px]'} w-full overflow-hidden after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] ${
           selected
             ? 'after:border-[2.5px] after:border-accent'
             : `after:border-strong after:border ${detail ? '' : 'after:border-dashed'}`
@@ -233,7 +235,7 @@ function ThemeCard({ name, detail, selected, onClick, children }: ThemeCardProps
   );
 }
 
-function Halves({ day, night }: { day: DayTheme; night: NightTheme }) {
+export function Halves({ day, night }: { day: DayTheme; night: NightTheme }) {
   return (
     <>
       <Preview theme={day} />
@@ -242,7 +244,7 @@ function Halves({ day, night }: { day: DayTheme; night: NightTheme }) {
   );
 }
 
-function Preview({ theme, wide }: { theme: DayTheme | NightTheme; wide?: boolean }) {
+export function Preview({ theme, wide }: { theme: DayTheme | NightTheme; wide?: boolean }) {
   const Icon = theme in DAY_THEMES ? Sun : Moon;
   return (
     <span data-theme={theme} className="bg-canvas flex flex-1 flex-col gap-[9px] p-3.5">
@@ -257,17 +259,18 @@ function Preview({ theme, wide }: { theme: DayTheme | NightTheme; wide?: boolean
 }
 
 interface SingleThemesProps<T extends DayTheme | NightTheme> {
+  tall?: boolean;
   themes: Record<T, string>;
   value: T;
   onChange: (theme: T) => void;
 }
 
-function SingleThemes<T extends DayTheme | NightTheme>({ themes, value, onChange }: SingleThemesProps<T>) {
+export function SingleThemes<T extends DayTheme | NightTheme>({ themes, value, onChange, tall }: SingleThemesProps<T>) {
   return (
     <>
       <div className={THEME_GRID}>
         {entries(themes).map(([theme, detail]) => (
-          <ThemeCard key={theme} name={themeName(theme)} detail={detail} selected={theme === value} onClick={() => onChange(theme)}>
+          <ThemeCard key={theme} tall={tall} name={themeName(theme)} detail={detail} selected={theme === value} onClick={() => onChange(theme)}>
             <Preview theme={theme} wide />
           </ThemeCard>
         ))}
