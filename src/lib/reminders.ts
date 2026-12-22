@@ -61,7 +61,9 @@ export const eventReminders = (events: CalendarEvent[], calendars: Calendar[] | 
     if (at === null || !shown || at <= event.saved) return [];
     const { start, end, allDay } = toOccurrence(event);
     // A minute's grace, for a reminder at the very end of a short event.
-    return [{ id: event.id, title: event.title, at, start, allDay, until: end + 60_000 }];
+    const reminder: Reminder = { id: event.id, title: event.title, at, start, allDay, until: end + 60_000 };
+    // A meeting stays on the page with Join, as an alarm before a meeting does, but makes no sound of its own.
+    return [event.link ? { ...reminder, link: event.link, ring: { sound: 'silent', stays: true } } : reminder];
   });
 
 /** Tells a task's notification from an event's. */

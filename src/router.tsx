@@ -30,7 +30,7 @@ import { TimerPage } from './components/timer/TimerPage';
 import { Announcer } from './components/ui/Announcer';
 import { SkipLink } from './components/ui/SkipLink';
 import { Toaster } from './components/ui/Toaster';
-import { appearanceStore, applyAppearance, applyFade } from './lib/appearance';
+import { appearanceStore, applyAppearance, applyColours } from './lib/appearance';
 import { firstRunStore } from './lib/first-run';
 import { watchFolder } from './lib/folder';
 import { watchSync } from './lib/services';
@@ -42,8 +42,8 @@ function Root() {
   const appearance = appearanceStore.use();
   const { theme, fade } = useThemeFade();
   useLayoutEffect(() => applyAppearance(appearance, theme), [appearance, theme]);
-  // Day and night blend for half an hour after the schedule changes, a step each minute.
-  useLayoutEffect(() => applyFade(fade), [theme, appearance.accent, fade?.from, fade?.to, fade && Math.round(fade.progress * 100)]);
+  // Colours picked by hex, and day and night blending for half an hour after the schedule changes.
+  useLayoutEffect(() => applyColours(appearance, theme, fade), [appearance, theme, fade?.from, fade?.to, fade && Math.round(fade.progress * 100)]);
   useReminders();
   useEffect(watchFolder, []);
   useEffect(watchSync, []);

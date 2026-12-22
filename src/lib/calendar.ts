@@ -24,6 +24,8 @@ export interface CalendarEvent extends Item {
   end?: number;
   /** Minutes before the start, or null for never. */
   remind: number | null;
+  /** A meeting to join, such as a Google Meet or Zoom link. */
+  link?: string;
   /** When it was last saved, so a reminder that had already passed is not shown late. */
   saved: number;
 }
@@ -36,6 +38,7 @@ export interface Occurrence extends Item {
   start: number;
   end: number;
   allDay: boolean;
+  link?: string;
 }
 
 /** The last good copy of a calendar address, already worked out into occasions. */
@@ -131,14 +134,19 @@ export const dayName = (d: Date) => `${WEEKDAYS[d.getDay()]} ${d.getDate()} ${MO
 
 // ---- Events
 
-export function toOccurrence({ id, calendar, title, date, start, end }: CalendarEvent): Occurrence {
+export function toOccurrence({ id, calendar, title, date, start, end, link }: CalendarEvent): Occurrence {
   const day = fromKey(date);
   const at = (minutes: number, days = 0) =>
     new Date(day.getFullYear(), day.getMonth(), day.getDate() + days, 0, minutes).getTime();
-  if (start === undefined) return { id, calendar, title, start: at(0), end: at(0, 1), allDay: true };
+  const extra = link ? { link } : {};
+  if (start === undefined) return { id, calendar, title, start: at(0), end: at(0, 1), allDay: true, ...extra };
   const until = end ?? start + 60;
-  return { id, calendar, title, start: at(start), end: at(until, until <= start ? 1 : 0), allDay: false };
+  return { id, calendar, title, start: at(start), end: at(until, until <= start ? 1 : 0), allDay: false, ...extra };
 }
+
+/** Join shows from this long before a meeting until it ends. */
+export const JOIN_BEFORE = 15 * 60_000;
+export const canJoin = (event: Occurrence, now: number) => !!event.link && !event.allDay && now >= event.start - JOIN_BEFORE && now < event.end;
 
 const inOrder = (a: Occurrence, b: Occurrence) => Number(b.allDay) - Number(a.allDay) || a.start - b.start || a.title.localeCompare(b.title);
 

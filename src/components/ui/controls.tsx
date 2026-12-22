@@ -23,7 +23,7 @@ export function Chip({ selected, ...props }: ButtonProps & { selected: boolean }
       aria-pressed={selected}
       {...props}
       className={`rounded-chip cursor-pointer border px-3 py-1.5 text-[13px]/[1.4] font-medium ${
-        selected ? 'bg-accent-soft border-accent text-accent' : 'bg-inset border-inset text-secondary hover:text-primary'
+        selected ? 'bg-primary border-primary text-canvas' : 'bg-inset border-transparent text-secondary hover:text-primary hover:border-strong'
       }`}
     />
   );

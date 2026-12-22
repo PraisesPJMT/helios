@@ -18,25 +18,44 @@ export interface Pull {
   sha: string;
   checks: Checks;
   failing: number;
+  /** owner/name, and the repository's default branch, for how that branch stands. */
+  full?: string;
+  base?: string;
+}
+
+/** How the default branch stands, in the repository of your latest pull request. */
+export interface Branch {
+  repo: string;
+  name: string;
+  checks: Checks;
 }
 
 export interface Desk {
   login: string;
   reviews: Pull[];
   mine: Pull[];
+  branch?: Branch;
 }
 
-/** How the checks on your open pull requests stand, in a few words for the glance line. Nothing when none have checks. */
-export function buildWords(mine: Pull[]): { text: string; state: 'failing' | 'running' | 'passing' } | undefined {
+/**
+ * How builds stand, in a few words for the glance line: your own failing ones first, then the default
+ * branch ("main is passing"), then the rest of yours. Nothing when nothing has checks.
+ */
+export function buildWords(mine: Pull[], branch?: Branch): { text: string; state: 'failing' | 'running' | 'passing' } | undefined {
   const count = (c: Checks) => mine.filter((p) => p.checks === c).length;
   const [failing, running, passing] = [count('failing'), count('running'), count('passing')];
   if (failing) return { text: `${failing} ${failing === 1 ? 'build' : 'builds'} failing`, state: 'failing' };
+  if (branch && branch.checks !== 'none') {
+    return branch.checks === 'running'
+      ? { text: `Checks are running on ${branch.name}`, state: 'running' }
+      : { text: `${branch.name} is ${branch.checks}`, state: branch.checks };
+  }
   if (running) return { text: `${running === 1 ? 'A build is' : `${running} builds are`} running`, state: 'running' };
   if (passing) return { text: passing === 1 ? 'Your build is passing' : 'Your builds are passing', state: 'passing' };
 }
 
 export const REVIEWS = 'is:pr is:open archived:false review-requested:@me';
-export const MINE = 'is:pr is:open archived:false author:@me';
+export const MINE = 'is:pr is:open archived:false author:@me sort:updated-desc';
 const SHOWN = 20;
 
 const QUERY = `query($reviews: String!, $mine: String!) {
@@ -46,7 +65,7 @@ const QUERY = `query($reviews: String!, $mine: String!) {
 }
 fragment pull on PullRequest {
   url title number isDraft
-  repository { name }
+  repository { name nameWithOwner defaultBranchRef { name } }
   commits(last: 1) { nodes { commit { oid statusCheckRollup { contexts(first: 100) { nodes {
     __typename ... on CheckRun { status conclusion } ... on StatusContext { state }
   } } } } } }
@@ -64,7 +83,7 @@ interface PullNode {
   title: string;
   number: number;
   isDraft: boolean;
-  repository: { name: string };
+  repository: { name: string; nameWithOwner?: string; defaultBranchRef?: { name: string } | null };
   commits: { nodes: { commit: { oid: string; statusCheckRollup: { contexts: { nodes: Context[] } } | null } }[] };
 }
 
@@ -90,6 +109,7 @@ export function readPulls(nodes: (PullNode | Record<string, never>)[]): Pull[] {
     return {
       url: n.url!, title: n.title, repo: n.repository.name, number: n.number, draft: n.isDraft, sha: commit?.oid ?? '',
       ...sumChecks(commit?.statusCheckRollup?.contexts.nodes ?? []),
+      ...(n.repository.nameWithOwner && n.repository.defaultBranchRef && { full: n.repository.nameWithOwner, base: n.repository.defaultBranchRef.name }),
     };
   });
 }
@@ -107,7 +127,37 @@ async function graphql<T>(query: string, variables: Record<string, unknown>): Pr
 
 export async function readDesk(): Promise<Desk> {
   const data = await graphql<{ viewer: { login: string }; reviews: { nodes: PullNode[] }; mine: { nodes: PullNode[] } }>(QUERY, { reviews: REVIEWS, mine: MINE });
-  return { login: data.viewer.login, reviews: readPulls(data.reviews.nodes), mine: readPulls(data.mine.nodes) };
+  const mine = readPulls(data.mine.nodes);
+  return { login: data.viewer.login, reviews: readPulls(data.reviews.nodes), mine, branch: await readBranch(mine[0]) };
+}
+
+/** The REST answers for a branch's checks and statuses, read the way GraphQL gives them. */
+export function branchContexts(
+  runs: { check_runs: { status: string; conclusion: string | null }[] },
+  statuses: { statuses: { state: string }[] },
+): Context[] {
+  return [
+    ...runs.check_runs.map((r) => ({ __typename: 'CheckRun', status: r.status.toUpperCase(), conclusion: r.conclusion?.toUpperCase() ?? null })),
+    ...statuses.statuses.map((s) => ({ __typename: 'StatusContext', state: s.state.toUpperCase() })),
+  ];
+}
+
+/**
+ * The default branch's checks, in the repository of your latest pull request. These need only the
+ * "Checks" and "Commit statuses" permissions the desk already has. Nothing when they cannot be read.
+ */
+async function readBranch(latest: Pull | undefined): Promise<Branch | undefined> {
+  if (!latest?.full || !latest.base) return undefined;
+  const at = `/repos/${latest.full}/commits/${encodeURIComponent(latest.base)}`;
+  try {
+    const [runs, statuses] = await Promise.all([
+      ask<{ check_runs: { status: string; conclusion: string | null }[] }>(`${at}/check-runs?per_page=100`, 'GET', undefined, DESK_APP),
+      ask<{ statuses: { state: string }[] }>(`${at}/status?per_page=100`, 'GET', undefined, DESK_APP),
+    ]);
+    return { repo: latest.repo, name: latest.base, checks: sumChecks(branchContexts(runs, statuses)).checks };
+  } catch {
+    return undefined;
+  }
 }
 
 /** How many repositories the desk can see, or "all" when the person let it see every one. */

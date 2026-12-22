@@ -137,7 +137,7 @@ export function NotesPage() {
                 type="button"
                 aria-current={n.id === note?.id}
                 onClick={() => open(n.id)}
-                className={`rounded-control flex w-full cursor-pointer flex-col gap-[3px] p-3 text-left font-medium ${n.id === note?.id ? 'bg-accent-soft' : 'hover:bg-inset'}`}
+                className={`rounded-control flex w-full cursor-pointer flex-col gap-[3px] p-3 text-left font-medium ${n.id === note?.id ? 'bg-inset text-primary' : 'hover:bg-inset/60'}`}
               >
                 <span className="flex w-full items-baseline gap-2">
                   <span className="min-w-0 flex-1 truncate text-sm/[1.4]">{n.title}</span>
@@ -156,7 +156,7 @@ export function NotesPage() {
           {note && <NoteEditor key={note.id} note={note} onOpen={open} onFollow={follow} />}
           {items && notes.length === 0 && (
             <div className="flex flex-col items-center gap-4 px-6 pt-[246px] text-center">
-              <NotebookPen size={40} className="text-accent" />
+              <NotebookPen size={40} className="text-secondary" />
               <h1 className="font-display text-[28px]/[1.2] font-medium tracking-[-0.01em]">Write your first note</h1>
               <p className="text-secondary text-[17px]/[1.5]">
                 {canUseFolder() ? 'It is saved as a Markdown file in your Helios folder as you type.' : 'It is saved in this browser as you type.'}

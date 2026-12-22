@@ -1,3 +1,4 @@
+import { type Accent, makeAccent, normalHex, themeFromHex, type Tokens } from './colours';
 import { createStore } from './store';
 import { sunTimes } from './sun';
 import { minutes } from './time';
@@ -8,25 +9,43 @@ export const PAIRS = {
   woodland: { name: 'Woodland', day: 'meadow', night: 'forest' },
   contrast: { name: 'Contrast', day: 'paper', night: 'eclipse' },
   slate: { name: 'Slate', day: 'stone', night: 'graphite' },
+  desert: { name: 'Desert', day: 'sand', night: 'mocha' },
+  coast: { name: 'Coast', day: 'mist', night: 'ocean' },
+  studio: { name: 'Studio', day: 'lilac', night: 'ink' },
 } as const;
 
-export type DayTheme = (typeof PAIRS)[keyof typeof PAIRS]['day'];
-export type NightTheme = (typeof PAIRS)[keyof typeof PAIRS]['night'];
+/** A theme made from a colour the person picked, one for light and one for dark. */
+export const CUSTOM_LIGHT = 'custom-light';
+export const CUSTOM_DARK = 'custom-dark';
+export type DayTheme = (typeof PAIRS)[keyof typeof PAIRS]['day'] | typeof CUSTOM_LIGHT;
+export type NightTheme = (typeof PAIRS)[keyof typeof PAIRS]['night'] | typeof CUSTOM_DARK;
+export type BuiltInDay = Exclude<DayTheme, typeof CUSTOM_LIGHT>;
+export type BuiltInNight = Exclude<NightTheme, typeof CUSTOM_DARK>;
 
-export const DAY_THEMES: Record<DayTheme, string> = {
+export const DAY_THEMES: Record<BuiltInDay, string> = {
   daylight: 'Cool and clear',
   dawn: 'Warm pink',
   meadow: 'Soft green',
   paper: 'Pure white, strongest contrast',
   stone: 'Neutral grey',
+  sand: 'Warm sand',
+  mist: 'Cool blue-grey',
+  lilac: 'Soft lilac',
 };
-export const NIGHT_THEMES: Record<NightTheme, string> = {
-  midnight: 'Deep blue',
-  dusk: 'Violet',
-  forest: 'Deep green',
+export const NIGHT_THEMES: Record<BuiltInNight, string> = {
+  midnight: 'Blue-grey',
+  dusk: 'Muted violet',
+  forest: 'Muted green',
   eclipse: 'True black, strongest contrast',
   graphite: 'Neutral grey',
+  ink: 'Warm near-black',
+  ocean: 'Deep teal',
+  mocha: 'Warm brown',
 };
+
+export const isLightTheme = (theme: string): theme is DayTheme => theme === CUSTOM_LIGHT || theme in DAY_THEMES;
+/** "Sand", or "Your colour" for a theme made from a picked colour. */
+export const themeName = (theme: string) => (theme.startsWith('custom') ? 'Your colour' : theme[0]!.toUpperCase() + theme.slice(1));
 
 export interface Appearance {
   /** A pair that follows the schedule, or one theme that stays on day and night. */
@@ -45,7 +64,11 @@ export interface Appearance {
   focusDark: boolean;
   /** Day and night blend into each other over FADE minutes, from the time the schedule changes. */
   fade: boolean;
-  accent: 'sun' | 'indigo' | 'rose' | 'sky' | 'mint' | 'mono';
+  accent: 'sun' | 'indigo' | 'rose' | 'sky' | 'mint' | 'mono' | 'custom';
+  /** Colours the person typed or picked, as "#rrggbb": the accent, and the canvas of each custom theme. */
+  customAccent: string;
+  customLight: string;
+  customDark: string;
   roundness: 'sharp' | 'soft' | 'round' | 'pill';
   density: 'compact' | 'cozy' | 'spacious';
 }
@@ -62,7 +85,10 @@ export const DEFAULT_APPEARANCE: Appearance = {
   focusDark: false,
   fade: true,
   accent: 'sun',
-  roundness: 'round',
+  customAccent: '#2563eb',
+  customLight: '#f4efe6',
+  customDark: '#1f2430',
+  roundness: 'soft',
   density: 'cozy',
 };
 
@@ -174,33 +200,72 @@ export function themeFade(a: Appearance, now: Date, place: Place | null, active:
   return null;
 }
 
-/** The colours a fade blends. The accent follows, as it differs on light and dark themes. */
-const FADED = [
-  '--bg-canvas', '--bg-surface', '--bg-raised', '--bg-inset', '--text-primary', '--text-secondary', '--text-tertiary', '--border-subtle',
-  '--border-strong', '--status-danger', '--status-success', '--status-warning', '--status-info', '--accent-default', '--accent-soft', '--accent-contrast',
+const TOKEN_NAMES: (keyof Tokens)[] = [
+  'bg-canvas', 'bg-surface', 'bg-raised', 'bg-inset', 'text-primary', 'text-secondary', 'text-tertiary', 'border-subtle',
+  'border-strong', 'status-danger', 'status-success', 'status-warning', 'status-info', 'accent-contrast',
 ];
 
-/** Blends the colours of two themes on the page, or clears a blend that is over. */
-export function applyFade(fade: Fade | null): void {
-  const html = document.documentElement;
-  if (!fade) {
-    for (const name of FADED) html.style.removeProperty(name);
-    return;
-  }
-  const probe = (theme: string) => {
-    const el = document.createElement('div');
-    el.dataset.theme = theme;
-    el.hidden = true;
-    html.append(el);
-    const style = getComputedStyle(el);
-    const values = FADED.map((name) => style.getPropertyValue(name).trim());
-    el.remove();
-    return values;
+/** A theme made from a picked colour. Undefined for the built-in ones, which tokens.css holds. */
+export function customTokens(a: Appearance, theme: DayTheme | NightTheme): Tokens | undefined {
+  if (theme === CUSTOM_LIGHT) return themeFromHex(normalHex(a.customLight) ?? DEFAULT_APPEARANCE.customLight, 'light');
+  if (theme === CUSTOM_DARK) return themeFromHex(normalHex(a.customDark) ?? DEFAULT_APPEARANCE.customDark, 'dark');
+}
+
+/** The picked accent's shades, or undefined for a built-in accent. */
+export const customAccent = (a: Appearance): Accent | undefined =>
+  a.accent === 'custom' ? makeAccent(normalHex(a.customAccent) ?? DEFAULT_APPEARANCE.customAccent) : undefined;
+
+/** What a theme's own colours are, as CSS custom properties, for a preview of it anywhere on the page. */
+export function themeStyle(a: Appearance, theme: DayTheme | NightTheme): Record<string, string> {
+  const tokens = customTokens(a, theme);
+  if (!tokens) return {};
+  const kind = theme === CUSTOM_LIGHT ? 'light' : 'dark';
+  return {
+    ...Object.fromEntries(TOKEN_NAMES.map((name) => [`--${name}`, tokens[name]])),
+    '--accent-default': `var(--accent-on-${kind})`,
+    '--accent-soft': `var(--accent-soft-${kind})`,
+    colorScheme: kind,
   };
-  const from = probe(fade.from);
-  const to = probe(fade.to);
+}
+
+/** The colours of a theme as the page would show them. */
+function tokensOf(a: Appearance, theme: DayTheme | NightTheme): Tokens {
+  const custom = customTokens(a, theme);
+  if (custom) return custom;
+  const el = document.createElement('div');
+  el.dataset.theme = theme;
+  el.hidden = true;
+  document.documentElement.append(el);
+  const style = getComputedStyle(el);
+  const tokens = Object.fromEntries(TOKEN_NAMES.map((name) => [name, style.getPropertyValue(`--${name}`).trim()])) as Tokens;
+  el.remove();
+  return tokens;
+}
+
+const PAINTED = [...TOKEN_NAMES.map((n) => `--${n}`), '--accent-default', '--accent-soft', '--accent-on-light', '--accent-on-dark', '--accent-soft-light', '--accent-soft-dark', 'color-scheme'];
+
+/**
+ * The colours laid over tokens.css on `<html>`: a theme or accent made from a picked colour, and the
+ * blend of a fade. Everything else is left to the stylesheet, so this clears what it no longer needs.
+ */
+export function applyColours(a: Appearance, theme: DayTheme | NightTheme, fade: Fade | null): void {
+  const html = document.documentElement.style;
+  for (const name of PAINTED) html.removeProperty(name);
+  const accent = customAccent(a);
+  if (accent) for (const [name, value] of Object.entries(accent)) html.setProperty(`--${name}`, value);
+  for (const [name, value] of Object.entries(themeStyle(a, theme))) {
+    if (name === 'colorScheme') html.setProperty('color-scheme', value);
+    else html.setProperty(name, value);
+  }
+  if (!fade) return;
+  const [from, to] = [tokensOf(a, fade.from), tokensOf(a, fade.to)];
   const share = Math.round(fade.progress * 100);
-  FADED.forEach((name, i) => html.style.setProperty(name, `color-mix(in oklab, ${from[i]} ${100 - share}%, ${to[i]})`));
+  const mix = (x: string, y: string) => `color-mix(in oklab, ${x} ${100 - share}%, ${y})`;
+  for (const name of TOKEN_NAMES) html.setProperty(`--${name}`, mix(from[name], to[name]));
+  // The accent has a shade for light themes and one for dark ones; it moves from one to the other.
+  const [k1, k2] = [isLightTheme(fade.from) ? 'light' : 'dark', isLightTheme(fade.to) ? 'light' : 'dark'];
+  html.setProperty('--accent-default', mix(`var(--accent-on-${k1})`, `var(--accent-on-${k2})`));
+  html.setProperty('--accent-soft', mix(`var(--accent-soft-${k1})`, `var(--accent-soft-${k2})`));
 }
 
 export function applyAppearance(a: Appearance, theme: DayTheme | NightTheme): void {

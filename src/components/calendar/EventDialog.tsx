@@ -4,6 +4,7 @@ import {
 } from '@/lib/calendar';
 import { readEventText } from '@/lib/event-text';
 import { add, insertAt, remove, replace } from '@/lib/list';
+import { toUrl } from '@/lib/links';
 import { newId } from '@/lib/lists';
 import { allowReminders, REMIND } from '@/lib/reminders';
 import { minutes, pad } from '@/lib/time';
@@ -37,9 +38,10 @@ export function EventDialog({ event, day, calendars, onAdded, onClose }: Props) 
   const [start, setStart] = useState(event && toField(event.start));
   const [end, setEnd] = useState(event && toField(event.end));
   const [remind, setRemind] = useState(event ? event.remind : 10);
+  const [link, setLink] = useState(event?.link ?? '');
   const own = calendars.filter((c) => c.kind === 'helios');
   const [calendar, setCalendar] = useState(event?.calendar ?? own.find((c) => c.shown)?.id ?? own[0]?.id);
-  const [errors, setErrors] = useState<{ title?: string; date?: string; time?: string; remind?: string }>({});
+  const [errors, setErrors] = useState<{ title?: string; date?: string; time?: string; remind?: string; link?: string }>({});
   const timeId = useId();
 
   const read = event ? { title: text.trim() } : readEventText(text, new Date());
@@ -49,13 +51,15 @@ export function EventDialog({ event, day, calendars, onAdded, onClose }: Props) 
   const understood = !event && (read.date || read.start !== undefined) && dateValue;
 
   const save = async () => {
+    const address = link.trim() ? toUrl(link) : undefined;
     const problems = {
       title: read.title ? undefined : 'Say what it is first.',
       date: dateValue ? undefined : 'Pick a day.',
       time: endValue && !startValue ? 'Add when it starts, or clear both for all day.' : undefined,
+      link: address === null ? `That is not a web address. The event has not been saved. Paste the meeting’s whole link, or leave it empty.` : undefined,
     };
     setErrors(problems);
-    if (problems.title || problems.date || problems.time) return false;
+    if (problems.title || problems.date || problems.time || problems.link) return false;
     if (remind !== null && !(await allowReminders().catch(() => false))) {
       setErrors({
         remind: `The browser does not allow reminders, so nothing is saved yet. Pick Never, or press ${event ? 'Save changes' : 'Add event'} to be asked again.`,
@@ -73,6 +77,7 @@ export function EventDialog({ event, day, calendars, onAdded, onClose }: Props) 
       date: dateValue,
       ...(from !== undefined && { start: from, end: endValue ? minutes(endValue) : (from + 60) % 1440 }),
       remind,
+      ...(address && { link: address }),
       saved: Date.now(),
     };
     if (event) {
@@ -146,6 +151,17 @@ export function EventDialog({ event, day, calendars, onAdded, onClose }: Props) 
           </p>
         </fieldset>
       </div>
+      <Field
+        label="Meeting link"
+        type="url"
+        placeholder="https://meet.google.com/…"
+        error={errors.link}
+        value={link}
+        onChange={(value) => {
+          setLink(value);
+          setErrors((e) => ({ ...e, link: undefined }));
+        }}
+      />
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-2 text-base/[1.35] font-semibold">Remind me</legend>
         <div className="flex flex-wrap gap-2">

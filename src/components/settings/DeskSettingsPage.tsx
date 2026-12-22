@@ -132,7 +132,7 @@ function Ports() {
 
   return (
     <section aria-label="Local servers" className={CARD}>
-      <h2 className="flex items-center gap-2 text-base/[1.35] font-semibold"><Server size={18} className="text-accent" />Local servers</h2>
+      <h2 className="flex items-center gap-2 text-base/[1.35] font-semibold"><Server size={18} className="text-secondary" />Local servers</h2>
       <h3 className="text-sm/[1.4] font-medium">Ports to check</h3>
       <div className="flex flex-wrap items-center gap-1.5">
         {ports.map((port) => (
@@ -142,7 +142,7 @@ function Ports() {
             title="Remove"
             aria-label={`Remove port ${port}`}
             onClick={() => removePort(port)}
-            className="bg-accent-soft border-accent text-accent rounded-chip cursor-pointer border px-3 py-1.5 text-[13px]/[1.4] font-medium hover:line-through"
+            className="bg-primary border-primary text-canvas rounded-chip cursor-pointer border px-3 py-1.5 text-[13px]/[1.4] font-medium hover:line-through"
           >
             {port}
           </button>

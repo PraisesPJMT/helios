@@ -1,6 +1,6 @@
 import { Link, type LinkProps } from '@tanstack/react-router';
 import { CircleCheck, CircleX, GitPullRequest, ListChecks, LoaderCircle, type LucideIcon, Timer } from 'lucide-react';
-import { buildWords, type Pull } from '@/lib/desk-github';
+import { type Branch, buildWords, type Pull } from '@/lib/desk-github';
 import { groupTasks, open, taskList } from '@/lib/tasks';
 import { useToolsOn } from '@/lib/tools';
 import { useDesk } from '@/lib/use-desk';
@@ -22,7 +22,7 @@ export function Glance({ alone, on = true, arranging = false }: { alone: boolean
   const { desk: deskOn } = useToolsOn();
   const pulls = on && !alone && deskOn ? desk.data : undefined;
   const reviews = pulls?.reviews.length ?? 0;
-  const builds = pulls ? buildState(pulls.mine) : undefined;
+  const builds = pulls ? buildState(pulls.mine, pulls.branch) : undefined;
   // While arranging, an empty line still shows where it sits, so it can be hidden.
   const busy = timing || left > 0 || reviews > 0 || !!builds;
   const empty = arranging && on && !busy;
@@ -49,8 +49,8 @@ const BUILD_LOOK = {
 } as const;
 
 /** How the checks on your open pull requests stand, with an icon. */
-function buildState(mine: Pull[]) {
-  const words = buildWords(mine);
+function buildState(mine: Pull[], branch?: Branch) {
+  const words = buildWords(mine, branch);
   return words && { text: words.text, ...BUILD_LOOK[words.state] };
 }
 

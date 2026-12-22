@@ -139,7 +139,7 @@ function ServiceCard({ sync, icon, pitch, detail, place, where, ready, onConnect
   return (
     <section aria-label={sync.name} className={CARD}>
       <div className="flex w-full items-center gap-2">
-        <span className="text-accent">{icon}</span>
+        <span className="text-secondary">{icon}</span>
         <h2 className="flex-1 text-base/[1.35] font-semibold">{sync.name}</h2>
         <span className={SMALL}>{!connected ? 'Not connected' : info.problem ? 'Needs a look' : 'Connected'}</span>
       </div>

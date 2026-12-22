@@ -68,7 +68,7 @@ function Alarms({ onEdit }: { onEdit: (alarm: Alarm) => void }) {
   return (
     <section className="bg-surface border-subtle rounded-card p-card flex flex-col gap-1.5 border">
       <h2 className="flex items-center gap-2 text-base/[1.35] font-semibold">
-        <AlarmClock size={18} className="text-accent" />
+        <AlarmClock size={18} className="text-secondary" />
         Alarms
       </h2>
       {items && alarms.length === 0 && <p className="text-tertiary py-row text-sm/[1.4]">No alarms yet. They ring while your browser is running.</p>}

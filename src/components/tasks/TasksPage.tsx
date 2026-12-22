@@ -1,13 +1,13 @@
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { Plus } from 'lucide-react';
+import { GripVertical, Plus } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { addDays, dayKey, dayName, fromKey, WEEKDAYS } from '@/lib/calendar';
 import { clockStore } from '@/lib/clock';
-import { announce, dragProps, useDropZone } from '@/lib/drag';
+import { announce, dragProps, dropIndex, useDropZone } from '@/lib/drag';
 import { add, remove, replace } from '@/lib/list';
 import { newId } from '@/lib/lists';
 import {
-  dueText, finish, type Group as GroupName, GROUP_NAMES, GROUP_ORDER, groupTasks, isLate, moveToGroup, open, projectsOf, readTaskText, reopen, type Task,
+  dueText, finish, type Group as GroupName, GROUP_NAMES, GROUP_ORDER, groupTasks, isLate, open, placeTask, projectsOf, readTaskText, reopen, type Task,
   taskFromText, taskList, understoodText,
 } from '@/lib/tasks';
 import { showToast } from '@/lib/toast';
@@ -68,13 +68,35 @@ export function TasksPage() {
     }
   };
 
+  const shownIn: Record<GroupName, Task[]> = { today, week, later, undated };
   const groupOf = (task: Task) => GROUP_ORDER.find((g) => all[g].some((t) => t.id === task.id))!;
-  /** Moves a task to another card, which gives it another day, with Undo. */
-  const moveTo = (task: Task, group: GroupName) => {
-    if (groupOf(task) === group) return;
-    taskList.update((tasks) => moveToGroup(tasks, task.id, group, new Date()));
-    announce(`${task.title} moved to ${GROUP_NAMES[group]}`);
-    showToast(`${task.title} moved to ${GROUP_NAMES[group]}`, () => taskList.update((tasks) => replace(tasks, task)));
+  /**
+   * Puts a task in a card, beside the tasks it is dropped between. Another card gives it another
+   * day, as tasks are sorted by day. Undo puts back every task whose place changed.
+   */
+  const place = (task: Task, group: GroupName, near: { after?: string; before?: string }, words: string) => {
+    const at = new Date();
+    const before = items ?? [];
+    const after = placeTask(before, task.id, group, near, at, at.getTime());
+    const order = (tasks: Task[]) => groupTasks(tasks, at)[group].map((t) => t.id).join();
+    if (groupOf(task) === group && order(after) === order(before)) return;
+    const changed = before.filter((t) => !after.includes(t));
+    taskList.update((tasks) => placeTask(tasks, task.id, group, near, at, at.getTime()));
+    announce(`${task.title} ${words}`);
+    showToast(`${task.title} ${words}`, () => taskList.update((tasks) => changed.reduce(replace, tasks)));
+  };
+  const moveTo = (task: Task, group: GroupName, near: { after?: string; before?: string } = {}) =>
+    place(task, group, near, `moved to ${GROUP_NAMES[group]}`);
+  /** Alt with up or down: a place up or down the card, then on to the card before or after. */
+  const step = (task: Task, by: -1 | 1) => {
+    const group = groupOf(task);
+    const list = shownIn[group];
+    const at = list.findIndex((t) => t.id === task.id);
+    const other = list[at + by];
+    if (other) return place(task, group, by < 0 ? { before: other.id } : { after: other.id }, by < 0 ? 'moved up' : 'moved down');
+    const to = GROUP_ORDER[GROUP_ORDER.indexOf(group) + by];
+    if (!to) return announce(`${task.title} cannot move further`);
+    moveTo(task, to, by < 0 ? {} : { before: shownIn[to][0]?.id });
   };
 
   const row = (task: Task) => {
@@ -85,8 +107,9 @@ export function TasksPage() {
         key={task.id}
         data-drag-item
         {...dragProps('task', task.id, { onStart: () => setDragging(task.id), onEnd: () => setDragging(null) })}
-        className={`py-row hover:bg-inset/60 -mx-2 flex cursor-grab items-center gap-2.5 rounded-control px-2 transition-[background-color,opacity] active:cursor-grabbing ${dragging === task.id ? 'opacity-40' : ''}`}
+        className={`py-row hover:bg-inset/60 group -mx-2 flex cursor-grab items-center gap-2.5 rounded-control px-2 transition-[background-color,opacity] active:cursor-grabbing ${dragging === task.id ? 'opacity-40' : ''}`}
       >
+        <GripVertical size={14} aria-hidden className="text-tertiary -mr-1.5 -ml-1 shrink-0 opacity-0 transition-opacity group-hover:opacity-100" />
         <Checkbox label={task.title} checked={done} onChange={(on) => tick(task, on)} />
         <button
           type="button"
@@ -95,12 +118,10 @@ export function TasksPage() {
           title={task.title}
           onClick={() => select(task.id)}
           onKeyDown={(e) => {
-            // Alt with up or down moves the task to the card before or after, as dragging it does.
+            // Alt with up or down moves the task, as dragging it does.
             if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
             e.preventDefault();
-            const to = GROUP_ORDER[GROUP_ORDER.indexOf(groupOf(task)) + (e.key === 'ArrowUp' ? -1 : 1)];
-            if (to) moveTo(task, to);
-            else announce(`${task.title} cannot move further`);
+            step(task, e.key === 'ArrowUp' ? -1 : 1);
           }}
           className={`min-w-0 flex-1 cursor-pointer truncate text-left text-[15px]/[1.45] ${done ? 'text-tertiary' : ''} ${
             task.id === selected?.id ? 'underline decoration-accent decoration-2 underline-offset-4' : ''
@@ -118,9 +139,16 @@ export function TasksPage() {
     );
   };
 
-  const drop = (id: string, group: GroupName) => {
+  /** A task dropped before the `index`th row of a card. */
+  const drop = (id: string, group: GroupName, index: number) => {
     const task = items?.find((t) => t.id === id);
-    if (task) moveTo(task, group);
+    if (!task) return;
+    const list = shownIn[group];
+    const rest = list.filter((t) => t.id !== id);
+    const i = dropIndex(list.map((t) => t.id), id, index);
+    const near = { after: rest[i - 1]?.id, before: rest[i]?.id };
+    if (groupOf(task) === group) place(task, group, near, 'moved');
+    else moveTo(task, group, near);
   };
   const left = open(today).length;
   return (
@@ -185,8 +213,8 @@ export function TasksPage() {
   );
 }
 
-function Group({ name, title, count, onDrop, children }: { name: GroupName; title: string; count: ReactNode; onDrop: (id: string, group: GroupName) => void; children: ReactNode }) {
-  const zone = useDropZone('task', (id) => onDrop(id, name));
+function Group({ name, title, count, onDrop, children }: { name: GroupName; title: string; count: ReactNode; onDrop: (id: string, group: GroupName, index: number) => void; children: ReactNode }) {
+  const zone = useDropZone('task', (id, index) => onDrop(id, name, index));
   return (
     <section
       {...zone.props}

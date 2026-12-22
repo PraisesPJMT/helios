@@ -203,6 +203,8 @@ export function CalendarPage() {
                   {dayEvents.map((event) => (
                     <EventRow
                       key={event.id}
+                      event={event}
+                      now={now.getTime()}
                       title={event.title}
                       time={eventTime(event, hour24)}
                       action={

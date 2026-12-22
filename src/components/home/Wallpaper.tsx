@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { appearanceStore, dayArc, NIGHT_THEMES, placeStore } from '@/lib/appearance';
+import { appearanceStore, dayArc, isLightTheme, placeStore } from '@/lib/appearance';
 import { useNow } from '@/lib/use-now';
 import { useTheme } from '@/lib/use-theme';
 import { BUILT_IN, canUseDaily, dailyStore, freshDaily, UNSPLASH_LINK, useUpload, wallpaperStore } from '@/lib/wallpaper';
@@ -30,7 +30,7 @@ export function WallpaperBackdrop({ url }: { url: string }) {
   const appearance = appearanceStore.use();
   const { place } = placeStore.use();
   const now = useNow();
-  const dark = theme in NIGHT_THEMES;
+  const dark = !isLightTheme(theme);
   const night = !dayArc(appearance, now, place).sunUp;
 
   return (

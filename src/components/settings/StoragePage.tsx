@@ -39,7 +39,7 @@ export function StoragePage() {
       <section className="bg-surface border-subtle rounded-card p-card flex flex-wrap items-center gap-4 border">
         <div className="flex min-w-[280px] flex-1 flex-col gap-1.5">
           <h2 className="flex items-center gap-2 text-base/[1.35] font-semibold">
-            {chosen ? <FolderClosed size={18} className="text-accent" /> : <Globe size={18} className="text-accent" />}
+            {chosen ? <FolderClosed size={18} className="text-secondary" /> : <Globe size={18} className="text-secondary" />}
             {chosen || possible ? 'On this computer' : 'In this browser'}
           </h2>
           {chosen ? (

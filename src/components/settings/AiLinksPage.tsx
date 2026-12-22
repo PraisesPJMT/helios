@@ -1,4 +1,4 @@
-import { Sparkles } from 'lucide-react';
+import { MessageSquareText } from 'lucide-react';
 import { aiList, aiOptions } from '@/lib/lists';
 import { shortUrl } from '@/lib/links';
 import { AiLinkDialog } from '../lists/AiLinkDialog';
@@ -16,7 +16,7 @@ export function AiLinksPage() {
       list={aiList}
       row={({ name, url }) => ({ name, title: name, detail: shortUrl(url), mark: <SiteIcon url={url} size={22} /> })}
       empty={{
-        icon: Sparkles,
+        icon: MessageSquareText,
         title: 'No AI links yet',
         detail: 'Add the assistants you use, or a model on your own computer.',
         action: 'Add your first AI link',

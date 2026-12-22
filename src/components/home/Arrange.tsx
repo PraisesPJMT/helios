@@ -65,7 +65,7 @@ export function Slot({ arranging, name, id, hide, drag, onArrow, className = '',
           aria-describedby="arrange-help"
           title="Drag to move, or use the arrow keys"
           onKeyDown={onKeyDown}
-          className="bg-surface border-accent text-accent absolute -top-4 -left-4 z-10 grid size-6 cursor-grab place-items-center rounded-full border-2"
+          className="bg-surface border-primary text-primary absolute -top-4 -left-4 z-10 grid size-6 cursor-grab place-items-center rounded-full border-2"
         >
           <GripVertical size={14} strokeWidth={2.5} />
         </button>

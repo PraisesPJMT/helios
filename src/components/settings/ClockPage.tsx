@@ -206,14 +206,14 @@ function FaceCard({ name, detail, selected, onSelect, children }: FaceCardProps)
       onClick={onSelect}
       className={`rounded-card relative flex h-[208px] cursor-pointer flex-col items-center justify-between overflow-hidden px-4 disabled:cursor-default pt-3 pb-3.5 ${
         selected
-          ? 'bg-accent-soft inset-ring-accent inset-ring-2'
+          ? 'bg-inset inset-ring-primary inset-ring-2'
           : 'bg-surface inset-ring-subtle hover:inset-ring-strong inset-ring'
       }`}
     >
       <span className="grid h-[134px] w-full place-items-center">{children}</span>
       <span className="flex w-full items-center gap-2 text-sm/[1.4] font-medium">
-        {selected && <CircleCheck size={16} className="text-accent" />}
-        <span className={selected ? 'text-accent' : ''}>{name}</span>
+        {selected && <CircleCheck size={16} className="text-primary" />}
+        <span className={selected ? 'font-semibold' : ''}>{name}</span>
         <span className="text-tertiary text-[13px]">{detail}</span>
       </span>
     </button>

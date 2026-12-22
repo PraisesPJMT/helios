@@ -39,7 +39,7 @@ export function PanelFrame({ title, icon, aside, children }: { title: string; ic
   );
 }
 
-const icon = (Icon: typeof Calendar) => <Icon size={16} className="text-accent shrink-0" aria-hidden />;
+const icon = (Icon: typeof Calendar) => <Icon size={16} className="text-secondary shrink-0" aria-hidden />;
 
 function MonthPanel() {
   const now = useNow();
@@ -68,7 +68,7 @@ function AgendaPanel() {
       ) : (
         <ul>
           {today.slice(0, 5).map((e) => (
-            <EventRow key={e.id} title={e.title} time={e.allDay ? 'All day' : e.end > e.start ? `${at(e.start)} to ${at(e.end)}` : at(e.start)} />
+            <EventRow key={e.id} event={e} now={now.getTime()} title={e.title} time={e.allDay ? 'All day' : e.end > e.start ? `${at(e.start)} to ${at(e.end)}` : at(e.start)} />
           ))}
         </ul>
       )}

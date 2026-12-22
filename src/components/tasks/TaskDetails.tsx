@@ -141,7 +141,7 @@ export function TaskDetails({ task, now, hour24, onEdit }: Props) {
 
 function Tag({ strong, children }: { strong?: boolean; children: React.ReactNode }) {
   return (
-    <li className={`rounded-chip border px-3 py-1.5 text-[13px]/[1.4] font-medium ${strong ? 'bg-accent-soft border-accent text-accent' : 'bg-inset border-inset text-secondary'}`}>
+    <li className={`rounded-chip border px-3 py-1.5 text-[13px]/[1.4] font-medium ${strong ? 'bg-primary border-primary text-canvas' : 'bg-inset border-inset text-secondary'}`}>
       {children}
     </li>
   );

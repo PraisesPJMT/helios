@@ -3,7 +3,7 @@ import {
   Calendar, CircleCheck, Cloud, Folder, Globe, Lightbulb, ListChecks, type LucideIcon, NotebookPen, Quote, Terminal, Timer,
 } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { appearanceStore, DAY_THEMES, darkTheme, lightTheme, NIGHT_THEMES, PAIRS } from '@/lib/appearance';
+import { appearanceStore, DAY_THEMES, darkTheme, lightTheme, NIGHT_THEMES, PAIRS, themeName } from '@/lib/appearance';
 import { calendarOptions } from '@/lib/calendar';
 import { clockStore } from '@/lib/clock';
 import { deskOptions } from '@/lib/desk';
@@ -15,7 +15,7 @@ import { showToast } from '@/lib/toast';
 import { toolStore } from '@/lib/tools';
 import { useNow } from '@/lib/use-now';
 import { ClockStage } from '../clock/ClockStage';
-import { Halves, Preview, ThemeCard, themeName } from '../settings/AppearancePage';
+import { Halves, Preview, ThemeCard } from '../settings/AppearancePage';
 import { Button, Chip, Toggle } from '../ui/controls';
 
 const STEPS = 4;
@@ -249,7 +249,7 @@ function Tools({ heading, on, onChange, onNext, onBack }: ToolsProps) {
       <div className="grid w-full grid-cols-[repeat(auto-fit,minmax(340px,1fr))] gap-3.5">
         {TOOLS.map(([id, name, detail, Icon]) => (
           <label key={id} className="bg-surface border-subtle rounded-card flex cursor-pointer items-center gap-3.5 border px-[18px] py-3.5">
-            <Icon size={22} className="text-accent shrink-0" />
+            <Icon size={22} className="text-secondary shrink-0" />
             <span className="flex min-w-0 flex-1 flex-col gap-0.5 font-medium">
               <span className="text-sm/[1.4]">{name}</span>
               <span className="text-tertiary text-[13px]/[1.4]">{detail}</span>
@@ -326,15 +326,15 @@ function Where({ heading, onBack }: { heading: Heading; onBack: () => void }) {
               disabled={off}
               onClick={() => setWhere(id)}
               className={`rounded-control flex cursor-pointer items-center gap-3.5 border px-4 py-3.5 text-left disabled:cursor-default disabled:opacity-50 ${
-                selected ? 'bg-accent-soft border-accent' : 'bg-surface border-strong'
+                selected ? 'bg-inset border-primary' : 'bg-surface border-strong'
               }`}
             >
-              <Icon size={22} className={`shrink-0 ${selected ? 'text-accent' : 'text-secondary'}`} />
+              <Icon size={22} className={`shrink-0 ${selected ? 'text-primary' : 'text-secondary'}`} />
               <span className="flex min-w-0 flex-1 flex-col gap-0.5 font-medium">
                 <span className="text-sm/[1.4]">{name}</span>
                 <span className="text-secondary text-[13px]/[1.4]">{detail}</span>
               </span>
-              {selected && <CircleCheck size={20} className="text-accent shrink-0" />}
+              {selected && <CircleCheck size={20} className="text-primary shrink-0" />}
             </button>
           );
         })}

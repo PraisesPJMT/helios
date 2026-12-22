@@ -1,6 +1,6 @@
 import { Link, type LinkProps, Outlet } from '@tanstack/react-router';
 import {
-  Bookmark, Calendar, Clock, Command, LayoutGrid, type LucideIcon, Palette, Quote, RefreshCw, Search, Sparkles, Terminal, Timer,
+  Bookmark, Calendar, Clock, Command, LayoutGrid, type LucideIcon, Palette, Quote, RefreshCw, Search, MessageSquareText, Terminal, Timer,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { AppRail } from '../AppRail';
@@ -11,7 +11,7 @@ const SECTIONS: { name: string; icon: LucideIcon; to?: LinkProps['to'] }[] = [
   { name: 'Clock', icon: Clock, to: '/settings/clock' },
   { name: 'Widgets', icon: LayoutGrid, to: '/settings/widgets' },
   { name: 'Search engines', icon: Search, to: '/settings/search-engines' },
-  { name: 'AI links', icon: Sparkles, to: '/settings/ai-links' },
+  { name: 'AI links', icon: MessageSquareText, to: '/settings/ai-links' },
   { name: 'Bookmarks', icon: Bookmark, to: '/settings/bookmarks' },
   { name: 'Quotes', icon: Quote, to: '/settings/quotes' },
   { name: 'Calendar', icon: Calendar, to: '/settings/calendar' },
@@ -38,7 +38,7 @@ export function SettingsShell() {
               key={name}
               to={to}
               className={`${ITEM} hover:text-primary`}
-              activeProps={{ className: '!bg-accent-soft !text-accent' }}
+              activeProps={{ className: '!bg-inset !text-primary font-semibold' }}
             >
               <Icon size={18} />
               {name}

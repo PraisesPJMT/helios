@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildWords, type Pull } from './desk-github';
+import { branchContexts, buildWords, type Pull, readPulls, sumChecks } from './desk-github';
 import { arrowStep, dropIndex } from './drag';
 import { moveToCorner, placePanel, pinned } from './widgets';
 
@@ -55,5 +55,31 @@ describe('build status on the glance line', () => {
     expect(buildWords([pull('passing'), pull('running'), pull('running')])?.text).toBe('2 builds are running');
     expect(buildWords([pull('passing')])?.text).toBe('Your build is passing');
     expect(buildWords([pull('none')])).toBeUndefined();
+  });
+
+  it('says how the default branch stands, as in the design, unless one of yours is failing', () => {
+    const main = (checks: Pull['checks']) => ({ repo: 'api', name: 'main', checks });
+    expect(buildWords([pull('passing')], main('passing'))).toEqual({ text: 'main is passing', state: 'passing' });
+    expect(buildWords([], main('failing'))).toEqual({ text: 'main is failing', state: 'failing' });
+    expect(buildWords([pull('passing')], main('running'))?.text).toBe('Checks are running on main');
+    expect(buildWords([pull('failing')], main('passing'))?.text).toBe('1 build failing');
+    expect(buildWords([pull('passing')], main('none'))?.text).toBe('Your build is passing');
+  });
+
+  it('reads the branch from REST as from GraphQL', () => {
+    const contexts = branchContexts(
+      { check_runs: [{ status: 'completed', conclusion: 'success' }, { status: 'completed', conclusion: 'failure' }] },
+      { statuses: [{ state: 'success' }] },
+    );
+    expect(sumChecks(contexts)).toEqual({ checks: 'failing', failing: 1 });
+    expect(sumChecks(branchContexts({ check_runs: [{ status: 'in_progress', conclusion: null }] }, { statuses: [] })).checks).toBe('running');
+  });
+
+  it('keeps the repository and its default branch with each pull request', () => {
+    const [p] = readPulls([{
+      url: 'https://github.com/acme/api/pull/1', title: 't', number: 1, isDraft: false,
+      repository: { name: 'api', nameWithOwner: 'acme/api', defaultBranchRef: { name: 'trunk' } }, commits: { nodes: [] },
+    }]);
+    expect(p).toMatchObject({ full: 'acme/api', base: 'trunk', checks: 'none' });
   });
 });

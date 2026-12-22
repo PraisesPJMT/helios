@@ -27,14 +27,14 @@ interface ChoiceProps {
 /** One of a few large options, of which one is chosen. */
 export function Choice({ name, icon, title, detail, checked, onChoose }: ChoiceProps) {
   return (
-    <label className={`rounded-control has-focus-visible:outline-accent flex cursor-pointer items-center gap-3.5 border px-4 py-3.5 font-medium has-focus-visible:outline-2 has-focus-visible:outline-offset-2 ${checked ? 'bg-accent-soft border-accent' : 'bg-surface border-strong'}`}>
+    <label className={`rounded-control has-focus-visible:outline-accent flex cursor-pointer items-center gap-3.5 border px-4 py-3.5 font-medium has-focus-visible:outline-2 has-focus-visible:outline-offset-2 ${checked ? 'bg-inset border-primary' : 'bg-surface border-strong'}`}>
       <input type="radio" name={name} checked={checked} onChange={onChoose} className="sr-only" />
-      <span className={checked ? 'text-accent' : 'text-secondary'}>{icon}</span>
+      <span className={checked ? 'text-primary' : 'text-secondary'}>{icon}</span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="truncate text-sm/[1.4]">{title}</span>
         <span className="text-secondary text-[13px]/[1.4]">{detail}</span>
       </span>
-      {checked && <CircleCheck size={18} className="text-accent shrink-0" />}
+      {checked && <CircleCheck size={18} className="text-primary shrink-0" />}
     </label>
   );
 }

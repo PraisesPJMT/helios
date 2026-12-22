@@ -4,7 +4,7 @@ import { Calendar, Lightbulb, ListChecks, type LucideIcon, NotebookPen, Settings
 
 const TILE = 'rounded-tile grid size-11 shrink-0 place-items-center border border-transparent text-secondary';
 
-const ACTIVE = { className: '!bg-accent-soft !border-accent !text-accent' };
+const ACTIVE = { className: '!bg-inset !border-subtle !text-primary' };
 
 // Same order as the dock on Home. A tool without a `to` is designed but not built.
 const TOOLS: [name: string, icon: LucideIcon, to?: LinkProps['to']][] = [

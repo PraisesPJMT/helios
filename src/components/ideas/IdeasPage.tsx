@@ -59,7 +59,7 @@ function NewBoard({ onStart, onBack }: { onStart: (id: string) => void; onBack?:
           onStart(made[0]!.id);
         }}
       >
-        <Lightbulb size={40} strokeWidth={1.5} className="text-accent" />
+        <Lightbulb size={40} strokeWidth={1.5} className="text-secondary" />
         <h2 className="font-display text-[28px]/[1.2] font-medium tracking-[-0.01em]">What are you trying to work out?</h2>
         <div className="w-[560px] max-w-full">
           <Field
@@ -112,7 +112,7 @@ function Boards({ boards, items, current, onOpen, onNew, onClose }: BoardsProps)
                 onClose();
               }}
               aria-current={b.id === current}
-              className={`rounded-control flex min-w-0 flex-1 cursor-pointer flex-col items-start px-2 py-2 text-left hover:bg-inset ${b.id === current ? 'text-accent' : ''}`}
+              className={`rounded-control flex min-w-0 flex-1 cursor-pointer flex-col items-start px-2 py-2 text-left hover:bg-inset ${b.id === current ? 'bg-inset' : ''}`}
             >
               <span className="w-full truncate text-[15px]/[1.45] font-medium">{b.text}</span>
               <span className="text-tertiary text-[13px]/[1.4] font-medium">{summary(items, b.id)}</span>

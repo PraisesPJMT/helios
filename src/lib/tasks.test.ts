@@ -131,3 +131,43 @@ describe('moving between cards', () => {
     expect(moved[0]!.saved).toBe(5);
   });
 });
+
+describe('moving within a card', () => {
+  const ids = (tasks: Task[]) => tasks.map((t) => t.id).join('');
+  const today = [task({ id: 'a', time: 600 }), task({ id: 'b', time: 700 }), task({ id: 'c', time: 800 }), task({ id: 'd', date: '2026-12-19' })];
+
+  it('puts a task where it is dropped, and the others keep theirs', async () => {
+    const { placeTask } = await import('./tasks');
+    const placed = placeTask(today, 'c', 'today', { before: 'a' }, now, 9);
+    expect(ids(groupTasks(placed, now).today)).toBe('dcab');
+    expect(placed.find((t) => t.id === 'c')).toMatchObject({ date: '2026-12-21', rank: 1, saved: 9 });
+    // A late task keeps its day.
+    expect(placeTask(today, 'd', 'today', { after: 'c' }, now).find((t) => t.id === 'd')!.date).toBe('2026-12-19');
+    expect(ids(groupTasks(placeTask(today, 'd', 'today', { after: 'c' }, now), now).today)).toBe('abcd');
+  });
+
+  it('takes the day of the task it lands beside', async () => {
+    const { placeTask } = await import('./tasks');
+    const week = [task({ id: 'x', date: '2026-12-23' }), task({ id: 'y', date: '2026-12-25' }), task({ id: 'z', date: '2026-12-26' })];
+    const placed = placeTask(week, 'z', 'week', { after: 'x' }, now);
+    expect(placed.find((t) => t.id === 'z')!.date).toBe('2026-12-23');
+    expect(ids(groupTasks(placed, now).week)).toBe('xzy');
+    expect(placeTask(week, 'x', 'week', { before: 'z' }, now).find((t) => t.id === 'x')!.date).toBe('2026-12-25');
+    expect(placeTask(week, 'z', 'week', { before: 'x' }, now).find((t) => t.id === 'z')!.date).toBe('2026-12-23');
+  });
+
+  it('brings a task from another card, and moving it on forgets its place', async () => {
+    const { placeTask, moveToGroup } = await import('./tasks');
+    const all = [...today, task({ id: 'u', date: undefined })];
+    const placed = placeTask(all, 'u', 'today', { after: 'a' }, now);
+    expect(ids(groupTasks(placed, now).today)).toBe('daubc');
+    expect(placeTask(all, 'a', 'undated', {}, now).find((t) => t.id === 'a')).not.toHaveProperty('date');
+    expect(moveToGroup(placed, 'u', 'week', now).find((t) => t.id === 'u')).not.toHaveProperty('rank');
+  });
+
+  it('puts a new task after the ones placed by hand', async () => {
+    const { placeTask } = await import('./tasks');
+    const placed = [...placeTask(today, 'c', 'today', { before: 'a' }, now), task({ id: 'n', priority: 'high' })];
+    expect(ids(groupTasks(placed, now).today)).toBe('dcabn');
+  });
+});

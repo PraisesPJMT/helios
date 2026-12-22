@@ -69,9 +69,9 @@ export function SuggestMenu({ menu, title, ref }: Props) {
           aria-selected={i === active}
           onPointerMove={() => setActive(i)}
           onClick={() => command(item)}
-          className={`rounded-control flex shrink-0 cursor-pointer items-center gap-3 px-3 py-2 ${i === active ? 'bg-accent-soft' : ''}`}
+          className={`rounded-control flex shrink-0 cursor-pointer items-center gap-3 px-3 py-2 ${i === active ? 'bg-inset' : ''}`}
         >
-          <item.icon size={18} className={`shrink-0 ${i === active ? 'text-accent' : 'text-secondary'}`} />
+          <item.icon size={18} className={`shrink-0 ${i === active ? 'text-primary' : 'text-secondary'}`} />
           <span className="flex-1 truncate text-sm/[1.4] font-medium">{item.label}</span>
           {item.hint && <span className="text-tertiary font-mono text-xs/[1.5]">{item.hint}</span>}
         </div>

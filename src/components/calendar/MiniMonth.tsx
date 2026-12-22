@@ -42,7 +42,7 @@ export function MiniMonth({ style, month, today, events, options, rowHeight }: P
           const { count, inMonth } = busy[w * 7 + d]!;
           const isToday = dayKey(day) === dayKey(today);
           const look = !inMonth
-            ? `text-tertiary ${grid ? '' : 'opacity-55'}`
+            ? 'text-tertiary'
             : style === 'heat'
               ? `${heat(count)} ${isToday ? 'outline-primary outline-2 -outline-offset-2' : ''}`
               : !isToday

@@ -19,7 +19,7 @@ export function DayArc({ style, progress, sunUp, start, length, labels, events =
   const sun = sunPoint(style, now, sunUp);
   const elapsed = progress !== null && sunPath(style, 0, now, sunUp);
   const remaining = sunPath(style, now, 1, sunUp);
-  const [discR, glowR] = style === 'line' ? [10, 20] : [17, 42];
+  const discR = style === 'line' ? 9 : 14;
   // These two also show the half that is not happening now.
   const wholeDay = style === 'wave' || style === 'loop';
 
@@ -67,8 +67,8 @@ export function DayArc({ style, progress, sunUp, start, length, labels, events =
 
       {progress !== null && (
         <>
-          <circle cx={sun.x} cy={sun.y} r={glowR} className="fill-accent-soft" />
-          <circle cx={sun.x} cy={sun.y} r={discR} className="fill-accent" />
+          {/* A plain disc, cut out of the line by a ring of the page's colour. */}
+          <circle cx={sun.x} cy={sun.y} r={discR} strokeWidth={5} className="fill-accent stroke-canvas" />
         </>
       )}
 

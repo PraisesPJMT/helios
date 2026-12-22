@@ -1,4 +1,5 @@
 import ICAL from 'ical.js';
+import { findMeetingLink } from './alarms';
 import type { Occurrence } from './calendar';
 
 // Loaded only when a calendar address is read, because the parser is large.
@@ -22,6 +23,11 @@ export function readIcs(text: string, calendar: string, from: Date, to: Date): {
     const end = Math.max(start, endDate.toJSDate().getTime());
     if (event.component.getFirstPropertyValue('status') === 'CANCELLED') return;
     if (start > to.getTime() || end < from.getTime()) return;
+    const text = (name: string) => {
+      const value = event.component.getFirstPropertyValue(name);
+      return typeof value === 'string' ? value : undefined;
+    };
+    const link = findMeetingLink(text('x-google-conference'), text('url'), event.location, event.description);
     events.push({
       id: `${calendar}:${event.uid}:${start}`,
       calendar,
@@ -29,6 +35,7 @@ export function readIcs(text: string, calendar: string, from: Date, to: Date): {
       start,
       end,
       allDay: startDate.isDate,
+      ...(link && { link }),
     });
   };
 

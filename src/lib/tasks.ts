@@ -50,6 +50,8 @@ export interface Task extends Item {
   next?: string;
   /** When it was last saved, so a reminder that had already passed is not shown late. */
   saved: number;
+  /** Its place among the tasks of its day, once it was dragged there. Left out until then. */
+  rank?: number;
 }
 
 export const taskList = createList<Task>('tasks', []);
@@ -173,9 +175,16 @@ export interface Groups {
 }
 
 const RANK: Record<Priority, number> = { high: 0, normal: 1, low: 2 };
-// Ticked tasks keep their place, so a row does not jump away from under the pointer.
-const inOrder = (a: Task, b: Task) =>
-  (a.date ?? '').localeCompare(b.date ?? '') || RANK[a.priority] - RANK[b.priority] || (a.time ?? 1440) - (b.time ?? 1440);
+/** The tasks a dragged one is ranked among: those of its day, with every late one counted as today's. */
+const bucket = (task: Task, today: string) => (task.date && task.date < today ? today : (task.date ?? ''));
+// Ticked tasks keep their place, so a row does not jump away from under the pointer. A task placed
+// by hand keeps its place among its day's tasks; the others follow it, by day, priority and time.
+const inOrder = (today: string) => (a: Task, b: Task) =>
+  bucket(a, today).localeCompare(bucket(b, today)) ||
+  (a.rank ?? Infinity) - (b.rank ?? Infinity) ||
+  (a.date ?? '').localeCompare(b.date ?? '') ||
+  RANK[a.priority] - RANK[b.priority] ||
+  (a.time ?? 1440) - (b.time ?? 1440);
 
 /** Sorts tasks into the cards they are shown in. A ticked one stays until the day is over. */
 export function groupTasks(tasks: Task[], now: Date): Groups {
@@ -189,7 +198,7 @@ export function groupTasks(tasks: Task[], now: Date): Groups {
     else if (task.date <= weekEnd) groups.week.push(task);
     else groups.later.push(task);
   }
-  Object.values(groups).forEach((group: Task[]) => group.sort(inOrder));
+  Object.values(groups).forEach((group: Task[]) => group.sort(inOrder(today)));
   return groups;
 }
 
@@ -223,9 +232,40 @@ export function dateForGroup(task: Task, group: Group, now: Date): string | unde
 export function moveToGroup(tasks: Task[], id: string, group: Group, now: Date, at = Date.now()): Task[] {
   return tasks.map((t) => {
     if (t.id !== id) return t;
-    const { date: _, ...rest } = t;
+    const { date: _, rank: __, ...rest } = t;
     const date = dateForGroup(t, group, now);
     return { ...rest, ...(date && { date }), saved: at };
+  });
+}
+
+/**
+ * Puts a task in a card, just after the task `after`, or before `before`, or at the end. It takes the
+ * day of the task it lands beside, so the cards stay sorted by day, and every task of that day is
+ * given its place. Ids that are not in the card, or are the task itself, are passed over.
+ */
+export function placeTask(tasks: Task[], id: string, group: Group, near: { after?: string; before?: string }, now: Date, at = Date.now()): Task[] {
+  const task = tasks.find((t) => t.id === id);
+  if (!task) return tasks;
+  const today = dayKey(now);
+  const list = groupTasks(tasks, now)[group].filter((t) => t.id !== id);
+  const after = list.findIndex((t) => t.id === near.after);
+  const before = list.findIndex((t) => t.id === near.before);
+  const index = after >= 0 ? after + 1 : before >= 0 ? before : list.length;
+  const beside = list[index - 1] ?? list[index];
+  // In Today a late task stays late; one brought in from another card is for today.
+  const date =
+    group === 'today' ? (task.date && task.date <= today ? task.date : today)
+    : group === 'undated' ? undefined
+    : (beside?.date ?? dateForGroup(task, group, now));
+  const { date: _, ...rest } = task;
+  const moved: Task = { ...rest, ...(date && { date }) };
+  const order = [...list.slice(0, index), moved, ...list.slice(index)].filter((t) => bucket(t, today) === bucket(moved, today));
+  const ranks = new Map(order.map((t, i) => [t.id, i]));
+  return tasks.map((t) => {
+    const source = t.id === id ? moved : t;
+    const rank = ranks.get(t.id);
+    if (rank === undefined || (t.id !== id && t.rank === rank)) return t;
+    return { ...source, rank, saved: at };
   });
 }
 

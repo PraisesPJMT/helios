@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  type CalendarEvent, dayKey, eventsOn, eventSoon, eventTime, fromKey, monthWeeks, type Occurrence, toOccurrence, upcoming, weekNumber,
+  canJoin, type CalendarEvent, dayKey, eventsOn, eventSoon, eventTime, fromKey, monthWeeks, type Occurrence, toOccurrence, upcoming, weekNumber,
 } from './calendar';
 import { isDue, toFeedUrl } from './feeds';
 import { readIcs } from './ics';
@@ -131,5 +131,35 @@ describe('calendar addresses', () => {
     expect(isDue(feed(0, now - 14 * minute), url, now)).toBe(false);
     expect(isDue(feed(0, now - 15 * minute), url, now)).toBe(true);
     expect(isDue(feed(now), 'https://a.com/c.ics', now)).toBe(true);
+  });
+});
+
+describe('meeting links', () => {
+  it('finds a meeting in a calendar file, and leaves other addresses', () => {
+    const [meet] = read('UID:m\nSUMMARY:Stand-up\nDTSTART:20261221T090000Z\nDTEND:20261221T091500Z\nX-GOOGLE-CONFERENCE:https://meet.google.com/abc-defg-hij');
+    expect(meet!.link).toBe('https://meet.google.com/abc-defg-hij');
+    const [zoom] = read('UID:z\nSUMMARY:Review\nDTSTART:20261221T100000Z\nDTEND:20261221T110000Z\nDESCRIPTION:Notes at https://example.com/doc\\nJoin: https://acme.zoom.us/j/123?pwd=x.');
+    expect(zoom!.link).toBe('https://acme.zoom.us/j/123?pwd=x');
+    const [plain] = read('UID:p\nSUMMARY:Lunch\nDTSTART:20261221T120000Z\nDTEND:20261221T130000Z\nLOCATION:https://maps.example.com/cafe');
+    expect(plain).not.toHaveProperty('link');
+  });
+
+  it('keeps a Helios event link, and offers Join from 15 minutes before until it ends', () => {
+    const event = toOccurrence({ id: 'e', calendar: 'personal', title: 'Stand-up', date: '2026-12-21', start: 600, end: 615, remind: 5, link: 'https://meet.google.com/x', saved: 0 });
+    expect(event.link).toBe('https://meet.google.com/x');
+    const at = (h: number, m: number) => new Date(2026, 11, 21, h, m).getTime();
+    expect(canJoin(event, at(9, 44))).toBe(false);
+    expect(canJoin(event, at(9, 45))).toBe(true);
+    expect(canJoin(event, at(10, 14))).toBe(true);
+    expect(canJoin(event, at(10, 15))).toBe(false);
+    expect(canJoin({ ...event, link: undefined }, at(10, 0))).toBe(false);
+  });
+
+  it('stays on the page with Join when its reminder comes, without a sound', () => {
+    const event = { id: 'e', calendar: 'personal', title: 'Stand-up', date: '2026-12-21', start: 600, end: 615, remind: 5, saved: 0 };
+    const [plain] = eventReminders([event], undefined);
+    expect(plain).not.toHaveProperty('ring');
+    const [meeting] = eventReminders([{ ...event, link: 'https://meet.google.com/x' }], undefined);
+    expect(meeting).toMatchObject({ link: 'https://meet.google.com/x', ring: { sound: 'silent', stays: true } });
   });
 });

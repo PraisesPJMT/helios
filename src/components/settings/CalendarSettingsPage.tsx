@@ -57,10 +57,10 @@ export function CalendarSettingsPage() {
                   aria-pressed={selected}
                   onClick={() => set({ style })}
                   className={`rounded-card bg-surface flex cursor-pointer flex-col gap-2 px-3 py-3.5 ${
-                    selected ? 'inset-ring-accent inset-ring-2' : 'inset-ring-subtle hover:inset-ring-strong inset-ring'
+                    selected ? 'inset-ring-primary inset-ring-2' : 'inset-ring-subtle hover:inset-ring-strong inset-ring'
                   }`}
                 >
-                  <span className={`flex items-center gap-[7px] text-sm/[1.4] font-medium ${selected ? 'text-accent' : ''}`}>
+                  <span className={`flex items-center gap-[7px] text-sm/[1.4] font-medium ${selected ? 'text-primary font-semibold' : ''}`}>
                     {selected && <CircleCheck size={16} />}
                     {CALENDAR_STYLES[style]}
                   </span>

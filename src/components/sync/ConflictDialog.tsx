@@ -41,7 +41,7 @@ export function ConflictDialog({ sync, note, conflict, onClose }: { sync: Sync; 
 
 function Version({ title, when, line, checked, onChoose }: { title: string; when: string; line: string; checked: boolean; onChoose: () => void }) {
   return (
-    <label className={`rounded-control has-focus-visible:outline-accent flex min-w-0 cursor-pointer flex-col gap-1.5 border p-3.5 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 ${checked ? 'bg-accent-soft border-accent' : 'bg-surface border-strong'}`}>
+    <label className={`rounded-control has-focus-visible:outline-accent flex min-w-0 cursor-pointer flex-col gap-1.5 border p-3.5 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 ${checked ? 'bg-inset border-primary' : 'bg-surface border-strong'}`}>
       <input type="radio" name="version" checked={checked} onChange={onChoose} className="sr-only" />
       <span className="text-sm/[1.4] font-medium">{title}</span>
       <span className="text-secondary text-[13px]/[1.4] font-medium">{when}</span>

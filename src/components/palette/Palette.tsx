@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { type LinkProps, useNavigate } from '@tanstack/react-router';
 import {
   Bookmark, Calendar, Clock, Command, Eye, GitPullRequest, Home, Keyboard, KeyRound, LayoutGrid, Lightbulb, ListChecks, type LucideIcon, NotebookPen, Palette as PaletteIcon,
-  Plus, Quote, RefreshCw, Search, Sparkles, SunMoon, Terminal, Timer,
+  Plus, Quote, RefreshCw, Search, MessageSquareText, SunMoon, Terminal, Timer,
 } from 'lucide-react';
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { startFocusFor } from '@/lib/commands';
@@ -59,7 +59,7 @@ const PLACES: { title: string; to: To; icon: LucideIcon; also: string[]; shortcu
   { title: 'Clock settings', to: '/settings/clock', icon: Clock, also: ['face', 'arc', '24'] },
   { title: 'Widget settings', to: '/settings/widgets', icon: LayoutGrid, also: ['widgets', 'hide', 'home', 'dock', 'arrange'] },
   { title: 'Search engine settings', to: '/settings/search-engines', icon: Search, also: ['google', 'suggestions'] },
-  { title: 'AI link settings', to: '/settings/ai-links', icon: Sparkles, also: ['assistant', 'claude', 'chatgpt'] },
+  { title: 'AI link settings', to: '/settings/ai-links', icon: MessageSquareText, also: ['assistant', 'claude', 'chatgpt'] },
   { title: 'Bookmark settings', to: '/settings/bookmarks', icon: Bookmark, also: ['links', 'import'] },
   { title: 'Quote settings', to: '/settings/quotes', icon: Quote, also: [] },
   { title: 'Calendar settings', to: '/settings/calendar', icon: Calendar, also: ['ics', 'google'] },
@@ -140,7 +140,7 @@ function PaletteDialog({ start }: { start: string }) {
     }));
     if (query.ask && words) {
       const url = queryUrl(query);
-      if (url) rows.unshift({ key: 'ask', icon: icon(Sparkles), title: `Ask ${query.ask.name}`, code: 'ai', run: run(() => openUrl(url, aiOptions.get().newTab)) });
+      if (url) rows.unshift({ key: 'ask', icon: icon(MessageSquareText), title: `Ask ${query.ask.name}`, code: 'ai', run: run(() => openUrl(url, aiOptions.get().newTab)) });
     }
     if (words) sections.push({ name: 'Search with', rows });
   }
@@ -247,7 +247,7 @@ function PaletteDialog({ start }: { start: string }) {
     >
       <div className="flex max-h-[inherit] flex-col">
         <div className="flex items-center gap-3 px-5 py-[18px]">
-          <Command size={20} className="text-accent shrink-0" />
+          <Command size={20} className="text-secondary shrink-0" />
           <input
             role="combobox"
             aria-label="Search and commands"
@@ -284,9 +284,9 @@ function PaletteDialog({ start }: { start: string }) {
                     aria-selected={on}
                     onPointerMove={() => setSelected(i)}
                     onClick={row.run}
-                    className={`rounded-control flex cursor-pointer items-center gap-3 p-2.5 ${on ? 'bg-accent-soft' : ''}`}
+                    className={`rounded-control flex cursor-pointer items-center gap-3 p-2.5 ${on ? 'bg-inset' : ''}`}
                   >
-                    <span className={`grid size-[18px] shrink-0 place-items-center ${on ? 'text-accent' : 'text-secondary'}`}>{row.icon}</span>
+                    <span className={`grid size-[18px] shrink-0 place-items-center ${on ? 'text-primary' : 'text-secondary'}`}>{row.icon}</span>
                     <span className="min-w-0 flex-1 truncate text-sm/[1.4] font-medium">{row.title}</span>
                     {row.code && <span className="text-tertiary shrink-0 font-mono text-xs/[1.5]">{row.code}</span>}
                     {row.keys ? <KeyCap>{row.keys}</KeyCap> : on && <KeyCap>↵</KeyCap>}

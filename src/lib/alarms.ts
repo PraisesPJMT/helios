@@ -116,6 +116,24 @@ export function meetingName(link: string): string {
   }
 }
 
+/**
+ * The first meeting link in some text, such as a calendar file's location or description, which is
+ * where Google, Zoom and Teams put theirs. Other addresses are left alone.
+ */
+export function findMeetingLink(...texts: (string | undefined)[]): string | undefined {
+  for (const text of texts) {
+    for (const [found] of (text ?? '').matchAll(/https:\/\/[^\s<>"')\]]+/g)) {
+      try {
+        const host = new URL(found).hostname;
+        if (MEETINGS.some(([re]) => re.test(host))) return found.replace(/[.,;]+$/, '');
+      } catch {
+        // Not an address after all.
+      }
+    }
+  }
+  return undefined;
+}
+
 // ---- In the calendar
 
 /** Alarms that ring once also show in the calendar. The rest would fill every day. */

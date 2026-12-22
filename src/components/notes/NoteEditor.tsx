@@ -222,7 +222,7 @@ export function NoteEditor({ note, onOpen, onFollow }: Props) {
         <EditorContent editor={editor} />
         {!note.body && (
           <p className="bg-accent-soft rounded-control flex items-center gap-3.5 px-[18px] py-3.5 text-[15px]/[1.45]">
-            <Lightbulb size={20} className="text-accent shrink-0" />
+            <Lightbulb size={20} className="text-secondary shrink-0" />
             Type / for blocks, [[ to link another note, or @ to turn a line into a task.
           </p>
         )}
@@ -372,7 +372,7 @@ function Toolbar({ editor, onLink }: { editor: Editor; onLink: () => void }) {
       onMouseDown={(e) => e.preventDefault()}
       onClick={run}
       className={`rounded-tile grid size-11 cursor-pointer place-items-center border ${
-        active ? 'bg-accent-soft border-accent text-accent' : 'text-secondary hover:text-primary border-transparent'
+        active ? 'bg-inset border-strong text-primary' : 'text-secondary hover:text-primary border-transparent'
       }`}
     >
       <Icon size={20} />

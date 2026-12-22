@@ -96,15 +96,15 @@ export function CalendarDialog({ item, onRemove, onClose }: Props) {
                   setErrors({});
                 }}
                 className={`rounded-control flex cursor-pointer items-center gap-3.5 border px-4 py-3.5 text-left font-medium disabled:cursor-default disabled:opacity-50 ${
-                  selected ? 'bg-accent-soft border-accent' : 'bg-surface border-strong'
+                  selected ? 'bg-inset border-primary' : 'bg-surface border-strong'
                 }`}
               >
-                <Icon size={22} className={`shrink-0 ${selected ? 'text-accent' : 'text-secondary'}`} />
+                <Icon size={22} className={`shrink-0 ${selected ? 'text-primary' : 'text-secondary'}`} />
                 <span className="flex flex-1 flex-col gap-0.5">
                   <span className="text-sm/[1.4]">{title}</span>
                   <span className="text-secondary text-[13px]/[1.4]">{detail}</span>
                 </span>
-                {selected && <CircleCheck size={20} className="text-accent shrink-0" />}
+                {selected && <CircleCheck size={20} className="text-primary shrink-0" />}
               </button>
             );
           })}

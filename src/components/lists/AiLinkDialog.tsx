@@ -55,7 +55,7 @@ export function AiLinkDialog({ item, items, onRemove, onClose }: Props) {
                 setError(null);
               }}
               className={`rounded-control flex cursor-pointer flex-col items-center gap-2 border px-2.5 py-4 text-sm/[1.4] font-medium ${
-                address === known.url ? 'bg-accent-soft border-accent' : 'bg-surface border-strong'
+                address === known.url ? 'bg-inset border-primary' : 'bg-surface border-strong'
               }`}
             >
               <SiteIcon url={known.url} size={24} />

@@ -1,5 +1,5 @@
 import { useNavigate } from '@tanstack/react-router';
-import { Image, LayoutGrid, Link, MousePointer2, Sparkles, StickyNote, Trash2 } from 'lucide-react';
+import { Image, LayoutGrid, Link, MousePointer2, MessageSquareText, StickyNote, Trash2 } from 'lucide-react';
 import { type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   askText, askUrl, cardsIn, hasLink, type Idea, ideaList, onBoard, pickPrompt, placeCard, putBack, removal, shiftCard, summary,
@@ -21,7 +21,7 @@ const TOOLS: [Tool | 'image' | 'ask', string, typeof Link, string?][] = [
   ['link', 'Join two ideas', Link, 'L'],
   ['group', 'Add a group', LayoutGrid, 'G'],
   ['image', 'Add a picture', Image],
-  ['ask', 'Ask an assistant for more ideas', Sparkles],
+  ['ask', 'Ask an assistant for more ideas', MessageSquareText],
 ];
 const TILE = 'rounded-tile grid size-11 cursor-pointer place-items-center border text-secondary hover:text-primary';
 const CARD = 'bg-raised rounded-control px-4 py-[13px] text-[15px]/[1.45] whitespace-pre-wrap break-words';
@@ -379,7 +379,7 @@ export function Board({ board, onBoards }: { board: Idea; onBoards: () => void }
                 else setTool(name);
                 rootRef.current?.focus();
               }}
-              className={`${TILE} ${on ? 'bg-accent-soft border-accent !text-accent' : 'border-transparent'}`}
+              className={`${TILE} ${on ? 'bg-inset border-strong !text-primary' : 'border-transparent'}`}
             >
               <Icon size={20} />
             </button>

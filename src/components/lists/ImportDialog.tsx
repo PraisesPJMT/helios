@@ -50,7 +50,7 @@ export function ImportDialog({ found, onClose }: { found: Found[]; onClose: () =
       <ul className="border-subtle rounded-control bg-surface max-h-[320px] overflow-y-auto border p-1.5">
         {found.map(({ name, url, folder }) => (
           <li key={url}>
-            <label className="rounded-chip has-checked:bg-accent-soft flex cursor-pointer items-center gap-3 px-2.5 py-2">
+            <label className="rounded-chip has-checked:bg-inset flex cursor-pointer items-center gap-3 px-2.5 py-2">
               <input type="checkbox" checked={picked.has(url)} onChange={() => toggle(url)} className="accent-accent size-4 shrink-0" />
               <span className="flex min-w-0 flex-col gap-px">
                 <span className="truncate text-sm/[1.4] font-medium">{name}</span>

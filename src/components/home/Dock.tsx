@@ -87,7 +87,7 @@ function CalendarTile({ pinned }: { pinned: boolean }) {
         if (e.key === 'Escape') setOpen(false);
       }}
     >
-      <Link to="/calendar" aria-label="Calendar" className={`${TILE} ${open ? '!bg-accent-soft !border-accent !text-accent' : ''}`}>
+      <Link to="/calendar" aria-label="Calendar" className={`${TILE} ${open ? '!bg-inset !border-subtle !text-primary' : ''}`}>
         <Calendar size={20} />
       </Link>
       {(open || pinned) && (
@@ -112,7 +112,7 @@ function CalendarPanel({ pinned }: { pinned: boolean }) {
   return (
     <section aria-label="Calendar" className="bg-raised border-strong rounded-card flex w-[340px] flex-col gap-1.5 border p-5 shadow-xl">
       <div className="flex items-center gap-2">
-        <Calendar size={18} className="text-accent" />
+        <Calendar size={18} className="text-secondary" />
         <h2 className="flex-1 text-base/[1.35] font-semibold">{monthName(now)}</h2>
         <button
           type="button"
@@ -129,6 +129,8 @@ function CalendarPanel({ pinned }: { pinned: boolean }) {
         {next.map((event) => (
           <EventRow
             key={event.id}
+            event={event}
+            now={now.getTime()}
             title={event.title}
             time={left.length > 0 ? eventSoon(event, now.getTime(), hour24) : `Tomorrow, ${eventSoon(event, 0, hour24).toLowerCase()}`}
           />

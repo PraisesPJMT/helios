@@ -136,7 +136,7 @@ function PullCards() {
   return (
     <>
       {reviews && (
-        <Card title="Waiting for your review" icon={<GitPullRequest size={18} className="text-accent" />}>
+        <Card title="Waiting for your review" icon={<GitPullRequest size={18} className="text-secondary" />}>
           {body(desk.data?.reviews, 'Nothing waits for you.')}
         </Card>
       )}
@@ -159,7 +159,7 @@ export function LocalServers({ ports }: { ports: number[] }) {
     refetchInterval: 10_000,
   });
   return (
-    <Card title="Local servers" icon={<Server size={18} className="text-accent" />}>
+    <Card title="Local servers" icon={<Server size={18} className="text-secondary" />}>
       {allowed.data === false ? (
         <div className="flex flex-col items-start gap-2.5 py-1">
           <p className="text-secondary text-sm/[1.4]">Finds what is running on {ports.length > 0 ? ports.join(', ') : 'the ports you pick'}. Your browser asks first, as Helios has to reach this computer.</p>
@@ -204,7 +204,7 @@ function JwtDecoder() {
   const [token, setToken] = useState('');
   const read = token.trim() ? decodeJwt(token) : undefined;
   return (
-    <Card title="JWT decoder" icon={<KeyRound size={18} className="text-accent" />}>
+    <Card title="JWT decoder" icon={<KeyRound size={18} className="text-secondary" />}>
       <textarea
         aria-label="Token"
         rows={2}
@@ -242,7 +242,7 @@ function RegexTester() {
   const [text, setText] = useState('Released v8.0.4 after v8.0.3');
   const result = testRegex(pattern, text);
   return (
-    <Card title="Regex tester" icon={<Code size={18} className="text-accent" />}>
+    <Card title="Regex tester" icon={<Code size={18} className="text-secondary" />}>
       <input aria-label="Pattern" spellCheck={false} value={pattern} onChange={(e) => setPattern(e.target.value)} className={`${BOX} text-accent`} />
       <textarea aria-label="Text to search" rows={2} spellCheck={false} value={text} onChange={(e) => setText(e.target.value)} className={`${BOX} resize-y`} />
       {'problem' in result ? (
@@ -296,7 +296,7 @@ function Snippets() {
   return (
     <Card
       title="Snippets"
-      icon={<Braces size={18} className="text-accent" />}
+      icon={<Braces size={18} className="text-secondary" />}
       aside={<Link to="/settings/desk/snippets" className={`${MUTED} hover:text-primary`}>{all.length} saved</Link>}
     >
       {items && all.length === 0 && <p className={`${MUTED} py-row`}>No snippets yet. Save a command you paste every week.</p>}
@@ -330,7 +330,7 @@ const HEALTH: Record<Health, string> = { working: 'bg-success', slow: 'bg-warnin
 function ServiceStatus() {
   const status = useQuery({ queryKey: ['desk', 'status'], queryFn: () => Promise.all(SERVICES.map(fetchStatus)), refetchInterval: 5 * 60_000, staleTime: 60_000 });
   return (
-    <Card title="Service status" icon={<Cloud size={18} className="text-accent" />}>
+    <Card title="Service status" icon={<Cloud size={18} className="text-secondary" />}>
       <ul>
         {(status.data ?? SERVICES.map((s) => ({ ...s, health: 'unknown' as Health, words: '' }))).map((s) => (
           <li key={s.name} className="py-row flex items-center gap-2.5">

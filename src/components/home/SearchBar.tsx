@@ -1,5 +1,5 @@
 import { useNavigate } from '@tanstack/react-router';
-import { ChevronDown, ListChecks, type LucideIcon, NotebookPen, Search, Sparkles } from 'lucide-react';
+import { ChevronDown, ListChecks, type LucideIcon, NotebookPen, Search, MessageSquareText } from 'lucide-react';
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import { aiList, aiOptions, engineList, searchOptions } from '@/lib/lists';
 import { findNotes, noteList } from '@/lib/notes';
@@ -34,7 +34,7 @@ export function SearchBar() {
   const own = useOwn(options.mine && open && !ask ? words : '');
   if (!engine) return null;
 
-  const web = ask ? Sparkles : Search;
+  const web = ask ? MessageSquareText : Search;
   // Enter still searches the web, so that comes first. Your own things come before anyone else's.
   const rows: Row[] = words
     ? [
@@ -170,9 +170,9 @@ export function SearchBar() {
                 aria-selected={i === selected}
                 onPointerMove={() => setSelected(i)}
                 onClick={row.go}
-                className={`rounded-control flex h-[38px] cursor-pointer items-center gap-3 px-2.5 ${i === selected ? 'bg-accent-soft' : ''}`}
+                className={`rounded-control flex h-[38px] cursor-pointer items-center gap-3 px-2.5 ${i === selected ? 'bg-inset' : ''}`}
               >
-                <row.icon size={18} className={`shrink-0 ${ask || i === selected ? 'text-accent' : 'text-secondary'}`} />
+                <row.icon size={18} className={`shrink-0 ${i === selected ? 'text-primary' : 'text-secondary'}`} />
                 <span className="flex-1 truncate text-sm/[1.4] font-medium">{row.text}</span>
                 <span className="text-tertiary shrink-0 font-mono text-xs/[1.4]">{row.source || source}</span>
               </div>

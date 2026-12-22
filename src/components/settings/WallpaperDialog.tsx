@@ -104,12 +104,12 @@ function Tile({ name, selected, onClick, children }: { name: string; selected: b
     <button type="button" aria-pressed={selected} onClick={onClick} className="flex min-w-0 cursor-pointer flex-col gap-2 text-left">
       <span
         className={`rounded-control relative flex h-[132px] w-full overflow-hidden after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] ${
-          selected ? 'after:border-accent after:border-[2.5px]' : 'after:border-strong after:border'
+          selected ? 'after:border-primary after:border-[2.5px]' : 'after:border-strong after:border'
         }`}
       >
         {children}
       </span>
-      <span className={`truncate text-sm/[1.4] font-medium ${selected ? 'text-accent' : ''}`}>{name}</span>
+      <span className={`truncate text-sm/[1.4] font-medium ${selected ? 'text-primary font-semibold' : ''}`}>{name}</span>
     </button>
   );
 }
