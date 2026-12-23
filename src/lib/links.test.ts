@@ -54,3 +54,21 @@ describe('known sites', () => {
     expect(notAdded(KNOWN_AI_LINKS, [{ url: 'https://mistral.ai/chat' }])[0]?.name).toBe('DeepSeek');
   });
 });
+
+describe('bookmarks added later', () => {
+  it('knows the new sites by name and icon', async () => {
+    const { nameFromUrl, siteOf } = await import('./links');
+    expect(nameFromUrl('https://mail.proton.me/u/0/inbox')).toBe('Proton Mail');
+    expect(nameFromUrl('https://drive.proton.me')).toBe('Proton Drive');
+    expect(siteOf('https://dash.cloudflare.com')?.brand).toBe('cloudflare');
+    expect(siteOf('https://app.netlify.com')?.brand).toBe('netlify');
+  });
+
+  it('adds each once, and not where that site is already kept', async () => {
+    const { addNewBookmarks } = await import('./lists');
+    const ids = (list: { id: string }[]) => list.map((b) => b.id);
+    expect(ids(addNewBookmarks([], []))).toEqual(['netlify', 'cloudflare', 'proton-mail', 'proton-drive']);
+    expect(ids(addNewBookmarks([{ id: 'x', name: 'Mine', url: 'https://www.netlify.com' }], []))).toEqual(['cloudflare', 'proton-mail', 'proton-drive']);
+    expect(ids(addNewBookmarks([], ['netlify', 'cloudflare']))).toEqual(['proton-mail', 'proton-drive']);
+  });
+});

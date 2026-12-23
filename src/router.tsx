@@ -33,6 +33,7 @@ import { Toaster } from './components/ui/Toaster';
 import { appearanceStore, applyAppearance, applyColours } from './lib/appearance';
 import { firstRunStore } from './lib/first-run';
 import { watchFolder } from './lib/folder';
+import { addBookmarksOnce } from './lib/lists';
 import { watchSync } from './lib/services';
 import { queryClient, useDeskWatch } from './lib/use-desk';
 import { useReminders } from './lib/use-reminders';
@@ -47,6 +48,7 @@ function Root() {
   useReminders();
   useEffect(watchFolder, []);
   useEffect(watchSync, []);
+  useEffect(() => void addBookmarksOnce().catch(console.error), []);
   useShortcuts();
   return (
     <QueryClientProvider client={queryClient}>

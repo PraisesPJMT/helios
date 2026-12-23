@@ -30,6 +30,12 @@
   --radius-control: var(--round-control);
   --radius-tile: var(--round-tile);
   --radius-card: var(--round-card);
+  /* The search bar and its menu: a pill unless roundness is turned down. Figma: radius/field. */
+  --radius-field: min(28px, calc(var(--round-card) * 2));
+  --radius-field-inner: min(20px, calc(var(--round-card) * 1.4));
+
+  --shadow-float: 0 1px 2px rgb(0 0 0 / 0.05), 0 12px 32px -14px rgb(0 0 0 / 0.28);
+  --shadow-lift: 0 2px 4px rgb(0 0 0 / 0.06), 0 24px 48px -20px rgb(0 0 0 / 0.4);
 
   --spacing-xs: var(--d-space-xs);
   --spacing-sm: var(--d-space-sm);

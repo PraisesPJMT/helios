@@ -1,6 +1,6 @@
 import { insertAt, type Item, remove } from './list';
-import { createList, type List } from './list-store';
-import { siteOf } from './links';
+import { access, createList, type List } from './list-store';
+import { hostOf, siteOf } from './links';
 import { createStore } from './store';
 import { showToast } from './toast';
 
@@ -33,6 +33,13 @@ const withIds = <T extends { name: string }>(items: T[]) =>
 
 export const newId = () => crypto.randomUUID();
 
+const ADDED_BOOKMARKS = withIds([
+  { name: 'Netlify', url: 'https://app.netlify.com' },
+  { name: 'Cloudflare', url: 'https://dash.cloudflare.com' },
+  { name: 'Proton Mail', url: 'https://mail.proton.me' },
+  { name: 'Proton Drive', url: 'https://drive.proton.me' },
+]);
+
 export const bookmarkList = createList<Bookmark>('bookmarks', withIds([
   { name: 'Gmail', url: 'https://mail.google.com' },
   { name: 'Google Drive', url: 'https://drive.google.com' },
@@ -43,7 +50,28 @@ export const bookmarkList = createList<Bookmark>('bookmarks', withIds([
   { name: 'Stack Overflow', url: 'https://stackoverflow.com' },
   { name: 'npm', url: 'https://www.npmjs.com' },
   { name: 'Vercel', url: 'https://vercel.com' },
+  ...ADDED_BOOKMARKS,
 ]));
+
+/**
+ * Starting bookmarks added after people had their own list. Each is added once to a list that is
+ * already saved, unless a bookmark for the same site is there, so removing one keeps it removed.
+ */
+export const BOOKMARKS_ADDED = 'helios:bookmarks-added';
+export function addNewBookmarks(saved: Bookmark[] | undefined, done: string[]): Bookmark[] {
+  const site = (url: string) => siteOf(url)?.name ?? hostOf(url);
+  const sites = new Set((saved ?? []).map((b) => site(b.url)));
+  return ADDED_BOOKMARKS.filter((b) => !done.includes(b.id) && !sites.has(site(b.url)) && !saved?.some((s) => s.id === b.id));
+}
+export async function addBookmarksOnce() {
+  const done: string[] = JSON.parse(localStorage.getItem(BOOKMARKS_ADDED) ?? '[]');
+  if (ADDED_BOOKMARKS.every((b) => done.includes(b.id))) return;
+  const saved = await access<Bookmark>('bookmarks');
+  // A browser with no list yet starts with all of them.
+  const missing = saved ? addNewBookmarks(saved, done) : [];
+  localStorage.setItem(BOOKMARKS_ADDED, JSON.stringify(ADDED_BOOKMARKS.map((b) => b.id)));
+  if (missing.length) bookmarkList.update((items) => [...items, ...addNewBookmarks(items, done).filter((b) => missing.includes(b))]);
+}
 
 const ENGINES = withIds([
   { name: 'Google', code: 'g', url: 'https://www.google.com/search?q=%s' },

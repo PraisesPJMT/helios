@@ -32,7 +32,7 @@ describe('first run', () => {
     noticeNewInstall();
     expect(firstRunStore.get().done).toBe(true);
 
-    const fresh = fakeStorage(['opsis_settings']);
+    const fresh = fakeStorage(['opsis_settings', 'helios:bookmarks-added']);
     vi.stubGlobal('localStorage', fresh);
     noticeNewInstall();
     expect(firstRunStore.get().done).toBe(false);

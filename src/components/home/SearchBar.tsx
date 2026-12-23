@@ -1,5 +1,5 @@
 import { useNavigate } from '@tanstack/react-router';
-import { ChevronDown, ListChecks, type LucideIcon, NotebookPen, Search, MessageSquareText } from 'lucide-react';
+import { ArrowRight, ChevronDown, CornerDownLeft, ListChecks, type LucideIcon, MessageSquareText, NotebookPen, Plus, Search, X } from 'lucide-react';
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import { aiList, aiOptions, engineList, searchOptions } from '@/lib/lists';
 import { findNotes, noteList } from '@/lib/notes';
@@ -9,7 +9,7 @@ import { askable, queryUrl, readQuery } from '@/lib/search';
 import { keysOf, keysText, shortcutStore } from '@/lib/shortcuts';
 import { suggest } from '@/lib/suggest';
 import { EngineDialog } from '../lists/EngineDialog';
-import { Chip, KeyCap } from '../ui/controls';
+import { KeyCap } from '../ui/controls';
 import { SiteIcon } from '../ui/SiteIcon';
 
 export function SearchBar() {
@@ -87,23 +87,25 @@ export function SearchBar() {
           e.preventDefault();
           rows[showList ? selected : 0]?.go();
         }}
-        className="bg-surface border-strong rounded-card focus-within:border-accent focus-within:inset-ring-accent flex h-[60px] items-center gap-3 border pr-2.5 pl-[18px] focus-within:inset-ring"
+        className={`bg-surface border-subtle rounded-field shadow-float hover:border-strong flex h-[58px] items-center gap-2 border pr-2 pl-2 transition-[border-color,box-shadow] focus-within:border-accent/60 focus-within:shadow-lift focus-within:ring-4 focus-within:ring-accent-soft ${
+          open ? 'border-strong' : ''
+        }`}
       >
         <button
           type="button"
-          aria-label={`Search with ${engine.name}. Change engine`}
+          aria-label={`Search with ${ask ? ask.name : engine.name}. Change engine`}
           aria-expanded={open}
           title="Change engine"
           onClick={() => {
             setOpen(!open);
             input.current?.focus();
           }}
-          className="text-secondary rounded-chip flex shrink-0 cursor-pointer items-center gap-1.5"
+          className="bg-inset hover:text-primary text-secondary rounded-field-inner flex h-[42px] shrink-0 cursor-pointer items-center gap-2 pr-2.5 pl-3"
         >
           {ask ? <SiteIcon url={ask.url} /> : <SiteIcon url={engine.url} />}
-          <ChevronDown size={16} />
+          <span className="hidden text-[13px] font-semibold sm:inline">{ask ? ask.name : engine.name}</span>
+          <ChevronDown size={14} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
         </button>
-        <span aria-hidden className="bg-subtle h-6 w-px shrink-0" />
         <input
           ref={input}
           role="combobox"
@@ -113,10 +115,10 @@ export function SearchBar() {
           aria-activedescendant={showList ? `${listId}-${selected}` : undefined}
           autoComplete="off"
           value={text}
-          placeholder={`Search with ${engine.name}`}
+          placeholder={ask ? `Ask ${ask.name}` : `Search ${engine.name}`}
           onChange={(e) => type(e.target.value)}
           onKeyDown={onKeyDown}
-          className="placeholder:text-tertiary min-w-0 flex-1 bg-transparent text-[17px] outline-none"
+          className="placeholder:text-tertiary min-w-0 flex-1 bg-transparent px-1.5 text-[17px] outline-none"
         />
         {paletteKeys && (
           <button
@@ -124,64 +126,119 @@ export function SearchBar() {
             title="Search and commands"
             aria-label={`Search and commands, ${paletteKeys}`}
             onClick={() => openPalette(text)}
-            className="hidden shrink-0 cursor-pointer sm:block"
+            className={`hidden shrink-0 cursor-pointer sm:block ${text ? '' : 'mr-2'}`}
           >
             <KeyCap>{paletteKeys}</KeyCap>
           </button>
         )}
-        <button
-          type="submit"
-          aria-label="Search"
-          className="bg-accent text-accent-contrast rounded-control grid size-10 shrink-0 cursor-pointer place-items-center"
-        >
-          <Search size={18} />
-        </button>
+        {text && (
+          <>
+            <button
+              type="button"
+              aria-label="Clear"
+              title="Clear"
+              onClick={() => {
+                type('');
+                input.current?.focus();
+              }}
+              className="text-tertiary hover:text-primary hover:bg-inset grid size-9 shrink-0 cursor-pointer place-items-center rounded-full"
+            >
+              <X size={18} />
+            </button>
+            <button
+              type="submit"
+              aria-label={ask ? `Ask ${ask.name}` : 'Search'}
+              className="bg-accent text-accent-contrast rounded-field-inner animate-pop grid size-[42px] shrink-0 cursor-pointer place-items-center hover:brightness-110"
+            >
+              <ArrowRight size={19} />
+            </button>
+          </>
+        )}
+        {/* Enter searches even without the button, but a form needs a way to submit. */}
+        {!text && <button type="submit" tabIndex={-1} aria-hidden className="sr-only" />}
       </form>
 
       {open && (
         <div
           // Clicks in the panel keep the cursor in the search bar.
           onMouseDown={(e) => e.preventDefault()}
-          className="bg-raised border-strong rounded-card animate-pop absolute inset-x-0 top-full z-20 mt-2.5 flex flex-col gap-0.5 border px-3 py-3.5 shadow-xl"
+          className="bg-raised border-subtle rounded-field-inner shadow-lift animate-pop absolute inset-x-0 top-full z-20 mt-2 overflow-hidden border"
         >
-          <div className="flex flex-wrap gap-2 px-1.5 pb-2">
-            {engines.map((e) => (
-              <Chip
-                key={e.id}
-                selected={!ask && e.id === engine.id}
-                onClick={() => {
-                  setChosenId(e.id);
-                  // Drop a typed short code, or it would win over the engine just picked.
-                  setText(words);
-                  setSelected(0);
-                }}
-              >
-                {e.name}
-              </Chip>
-            ))}
-            <Chip selected={false} aria-pressed={undefined} onClick={() => { setOpen(false); setAdding(true); }}>Add engine</Chip>
-          </div>
-          <div role="listbox" id={listId} aria-label="Suggestions">
-            {rows.map((row, i) => (
-              <div
-                key={row.key}
-                id={`${listId}-${i}`}
-                role="option"
-                aria-selected={i === selected}
-                onPointerMove={() => setSelected(i)}
-                onClick={row.go}
-                className={`rounded-control flex h-[38px] cursor-pointer items-center gap-3 px-2.5 ${i === selected ? 'bg-inset' : ''}`}
-              >
-                <row.icon size={18} className={`shrink-0 ${i === selected ? 'text-primary' : 'text-secondary'}`} />
-                <span className="flex-1 truncate text-sm/[1.4] font-medium">{row.text}</span>
-                <span className="text-tertiary shrink-0 font-mono text-xs/[1.4]">{row.source || source}</span>
-              </div>
-            ))}
+          {rows.length > 0 && (
+            <div role="listbox" id={listId} aria-label="Suggestions" className="flex flex-col gap-0.5 p-2">
+              {rows.map((row, i) => (
+                <div
+                  key={row.key}
+                  id={`${listId}-${i}`}
+                  role="option"
+                  aria-selected={i === selected}
+                  onPointerMove={() => setSelected(i)}
+                  onClick={row.go}
+                  className={`rounded-control flex h-11 cursor-pointer items-center gap-3 px-2 ${i === selected ? 'bg-inset' : ''}`}
+                >
+                  <span className={`rounded-tile grid size-7 shrink-0 place-items-center ${i === selected ? 'bg-surface text-primary' : 'bg-inset text-secondary'}`}>
+                    <row.icon size={15} />
+                  </span>
+                  <span className="flex-1 truncate text-[15px]/[1.4]"><Matched text={row.text} words={words} /></span>
+                  <span className="text-tertiary shrink-0 text-xs/[1.4] font-medium">{row.source || source}</span>
+                  {i === selected && <CornerDownLeft size={14} aria-hidden className="text-tertiary shrink-0" />}
+                </div>
+              ))}
+            </div>
+          )}
+          <div className={`bg-surface flex flex-wrap items-center gap-1.5 px-3 py-2.5 ${rows.length > 0 ? 'border-subtle border-t' : ''}`}>
+            <span className="text-tertiary mr-1 text-xs font-medium">Search with</span>
+            {engines.map((e) => {
+              const on = !ask && e.id === engine.id;
+              return (
+                <button
+                  key={e.id}
+                  type="button"
+                  aria-pressed={on}
+                  title={e.code ? `${e.name}, or type ${e.code} and a space` : e.name}
+                  onClick={() => {
+                    setChosenId(e.id);
+                    // Drop a typed short code, or it would win over the engine just picked.
+                    setText(words);
+                    setSelected(0);
+                  }}
+                  className={`flex h-8 cursor-pointer items-center gap-1.5 rounded-full border pr-3 pl-2 text-[13px] font-medium ${
+                    on ? 'bg-primary border-primary text-canvas' : 'border-subtle text-secondary hover:text-primary hover:border-strong'
+                  }`}
+                >
+                  <SiteIcon url={e.url} size={16} />
+                  {e.name}
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                setAdding(true);
+              }}
+              className="text-secondary hover:text-primary hover:border-strong border-subtle flex h-8 cursor-pointer items-center gap-1 rounded-full border border-dashed px-3 text-[13px] font-medium"
+            >
+              <Plus size={14} />
+              Add engine
+            </button>
           </div>
         </div>
       )}
       {adding && <EngineDialog items={engines} onClose={() => setAdding(false)} />}
     </div>
+  );
+}
+
+/** The words typed, in their normal weight; what the suggestion adds, in bold. */
+function Matched({ text, words }: { text: string; words: string }) {
+  const at = words ? text.toLowerCase().indexOf(words.toLowerCase()) : -1;
+  if (at !== 0 || text.length === words.length) return <span className="font-medium">{text}</span>;
+  return (
+    <>
+      <span className="text-secondary">{text.slice(0, words.length)}</span>
+      <span className="font-semibold">{text.slice(words.length)}</span>
+    </>
   );
 }
 

@@ -16,7 +16,7 @@ export function toUrl(typed: string): string | null {
   }
 }
 
-const hostOf = (url: string) => {
+export const hostOf = (url: string) => {
   try {
     return new URL(url).hostname.replace(/^www\./, '');
   } catch {
@@ -58,6 +58,10 @@ export const SITES: Record<string, Site> = {
   'stackoverflow.com': { name: 'Stack Overflow', brand: 'stackoverflow' },
   'npmjs.com': { name: 'npm', brand: 'npm' },
   'vercel.com': { name: 'Vercel', brand: 'vercel' },
+  'netlify.com': { name: 'Netlify', brand: 'netlify' },
+  'cloudflare.com': { name: 'Cloudflare', brand: 'cloudflare' },
+  'mail.proton.me': { name: 'Proton Mail', brand: 'protonmail' },
+  'drive.proton.me': { name: 'Proton Drive', brand: 'protondrive' },
   'youtube.com': { name: 'YouTube', brand: 'youtube' },
   'wikipedia.org': { name: 'Wikipedia', brand: 'wikipedia' },
   'duckduckgo.com': { name: 'DuckDuckGo', brand: 'duckduckgo' },
